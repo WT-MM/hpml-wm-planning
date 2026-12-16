@@ -30,34 +30,8 @@ def _lazy_torch():
 
 
 def make_unmasked_reuse(pb, wm, compile_fn=False):
-    """Subclass of ReusePredict that splits _slide's block-causal attention into per-frame
-    unmasked SDPA calls (attn_mask=None), eliminating 1/3 of attention FLOPs and enabling Flash."""
-    torch, F = _lazy_torch()
-
-    class UnmaskedReusePredict(pb.ReusePredict):
-        def _slide_frame_attn(self, attn, x, P):
-            q, k, v = self._qkv(attn, x)
-            n_frames = x.shape[1] // P
-            dp = attn.dropout.p if attn.training else 0.0
-            outs = [
-                F.scaled_dot_product_attention(
-                    q[:, :, f * P:(f + 1) * P], k[:, :, :(f + 1) * P], v[:, :, :(f + 1) * P],
-                    attn_mask=None, dropout_p=dp,
-                )
-                for f in range(n_frames)
-            ]
-            o = torch.cat(outs, dim=2)
-            return attn.to_out(o.transpose(1, 2).reshape(x.shape[0], x.shape[1], -1)) + x
-
-        def _slide(self, x, mask, P):
-            for attn, ff in self.layers[:-1]:
-                x = self._slide_frame_attn(attn, x, P)
-                x = ff(x) + x
-            attn, ff = self.layers[-1]
-            q, k, v = self._qkv(attn, x)
-            return self.pred.transformer.norm(self._layer(attn, ff, x[:, -P:], q[:, :, -P:], k, v, None))
-
-    return UnmaskedReusePredict(wm, compile=compile_fn)
+    """Use the integrated systems implementation for the same frame-causal computation."""
+    return pb.UnmaskedReusePredict(wm, compile=compile_fn)
 
 
 def diag_batch1_diff(pb, S, device):

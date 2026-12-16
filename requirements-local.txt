@@ -1,0 +1,4 @@
+# Mac/CPU integration checks and saved-result analysis. No simulator or GPU runs.
+numpy==1.26.4
+matplotlib>=3.8,<4
+torch>=2.3
