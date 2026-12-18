@@ -72,12 +72,38 @@ Final configuration: [raw evaluation](results/mpc_final_3x200/specplan_eval.json
 
 ## 3. Baseline, Bottleneck and Optimizations
 
-| Study | Baseline | Measurements |
-| --- | --- | --- |
-| Open-loop planning | `official` | [Benchmark data](results/mid2_all/results.json) · [Phase timings](results/mid2_all/summary.md) · [Profiler output](results/mid2_seed99/profile_official.txt) |
-| Closed-loop MPC | `full` | [Evaluation data](results/mpc_final_3x200/specplan_eval.json) |
+**Open-loop baseline.** On one RTX 5090, the released DINO-WM planner
+(`official`) evaluated 300 candidates per CEM iteration for 30 iterations.
+It averaged **71.35 s per plan**, peaked at **18.1 GiB** of allocated GPU memory
+and solved all [16 PushT validation tasks](results/mid2_all/results.json).
 
-*The team will add its bottleneck analysis and optimization hypotheses here.*
+**Bottleneck.** The [phase timings](results/mid2_all/summary.md) show that
+candidate rollouts in the predictor took **95.5%** of planning time. Observation
+encoding took 4.3% and all other steps together took 0.2%. In a separate
+[PyTorch Profiler run](results/mid2_seed99/profile_official.txt), matrix
+multiplications in linear layers and attention accounted for 59% of GPU time
+among the top recorded kernels.
+
+The table pairs the design goals in Sections III–IV of the
+[team report](https://www.overleaf.com/project/6b2417c29ab61d41147ef068) with
+the [measured results](docs/final_tables/systems.csv). All speedups compare
+mean time per plan with `official` and exclude one-time compilation.
+
+| Hypothesis | Optimization | Predicted effect | Measured effect |
+| --- | --- | --- | --- |
+| All candidates share the starting observation. | Cache its embeddings once per plan. | Eliminate repeated encoding for a small time saving. | 68.26 s (1.05×) |
+| Materializing attention scores consumes GPU memory. | Add fused scaled dot-product attention (SDPA) to caching. | Reduce memory traffic and peak allocation. | 39.99 s (1.78×), 5.1 GiB peak |
+| Matrix multiplications dominate GPU kernel time. | Run the cached SDPA planner with TF32 or FP16. | Speed up matrix multiplications on Tensor Cores. | TF32 27.72 s (2.57×), FP16 14.27 s (5.00×) |
+| Earlier frames stay unchanged as the context grows. | Reuse attention keys and values in the FP16 planner. | Compute only new tokens during context growth. | 10.09 s (7.07×), 9.2 GiB peak |
+| Fixed input shapes allow operator fusion. | Apply `torch.compile` to the FP16 planner with reuse. | Reduce steady-state rollout time. | **9.31 s (7.66×)**, 16/16 tasks solved |
+
+**Closed-loop MPC.** The [midpoint goal](docs/midpoint_report_text.md#project-summary)
+was **at least a 1.5× speedup at unchanged task success** against the optimized full
+planner (`full`). The hybrid planner uses a reference-conditioned model with
+online corrections to screen candidates, then runs DINO-WM on a shortlist.
+Across [600 paired episodes](results/mpc_final_3x200/specplan_eval.json), mean
+planning time per episode fell from **12.83 s to 2.67 s (4.80×)**. The hybrid
+planner exceeded the speed target, but success fell from 48.8% to 44.3%.
 
 ## 4. Results Summary
 
@@ -235,9 +261,35 @@ are not experiment execution times.
 
 ## 8. Correctness, Trade-offs and Observations
 
-[Numerical tests](tests/test_integrated_torch.py) · [Task outcomes](results/mpc_final_3x200/specplan_eval.json)
+**Candidate agreement.** We compared the released planner and optimized variants
+on one PushT task with the same 300 candidate action sequences. The
+[benchmark check](bench/planbench.py#L415) requires the FP32 `cache` and
+`cache_sdpa` variants to retain at least 15 of the baseline's 30 elite candidates.
+In this [rollout check](results/mid2_all/results.json), every tested variant
+retained all 30 and selected the same best candidate. With compiled FP16 and
+key-value reuse, the maximum absolute difference in objective value was 0.00394
+across candidates, compared with a baseline objective range of 1.37.
 
-*The team will add its own assessment of correctness and trade-offs here.*
+**Observations from the [team report](https://www.overleaf.com/project/6b2417c29ab61d41147ef068)
+(Sections IV–V)**
+
+- **Observation caching.** Encoding the initial observation once per plan gave a
+  1.05× speedup. Encoding accounted for only 4.3% of the
+  [baseline planning time](results/mid2_all/summary.md).
+- **Key-value reuse.** Keeping earlier keys and values in GPU memory reduced
+  [mean FP16 planning time](docs/final_tables/systems.csv) from 14.27 to 10.09 s
+  per plan. Peak allocation rose from 3.7 to 9.2 GiB.
+- **Full-plan accuracy.** The released planner and compiled FP16 reuse variant
+  both solved all 16 [open-loop tasks](docs/final_tables/systems.csv), but mean
+  final distance to the goal increased from 25.54 to 29.13. Agreement on one
+  candidate batch did not guarantee identical trajectories across CEM iterations.
+- **Closed-loop planning.** Across [600 paired episodes](results/mpc_final_3x200/specplan_eval.json),
+  the hybrid planner reduced mean planning time from 12.83 to 2.67 s per episode.
+  It solved 17 episodes the optimized full planner missed and missed 44 that the
+  full planner solved. Success fell from 48.8% to 44.3%. Full-model verification
+  can only evaluate candidates that survive screening.
+
+![Open-loop benchmark on 16 PushT tasks comparing median planning time, speedup, peak GPU memory and tasks solved](results/mid2_all/summary.png)
 
 ## 9. AI Use Disclosure
 
