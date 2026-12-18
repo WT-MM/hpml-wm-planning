@@ -8,38 +8,30 @@
 
 ## Team Information
 
-**Team ID:** 28
+- **Team ID:** 28
+- **Members**:
+  - Harris Chen (hhc2137, GitHub: Harris-Chen0): Final presentation and guide, analysis of full-model work per plan, submission documents
+  - Wesley Maa (wm2505, GitHub: WT-MM): Benchmark harness and systems optimizations, reference draft and hybrid planner, training and closed-loop evaluation
+  - Ethan Yang (ey2419, GitHub: ey2419): Integration and validation of the final results, results audit, README and reproduction notes
+  - Rebecca Yu (rjy2109, GitHub: rebeccayu2015): Experiment tracking and dashboard, reproducible result tables, final report
 
-### Roles assigned at midpoint
+### Contribution Statements
 
-Harris Chen (hhc2137) - Baseline and Data
-
-Wesley Maa (wm2505) - Predictor and Training
-
-Ethan Yang (ey2419) - Profiling and Integration
-
-Rebecca Yu (rjy2109) - Evaluation and Reproducibility
-
-### Contribution summary
-
-| Member | Contribution |
-| --- | --- |
-| Harris Chen | |
-| Wesley Maa | |
-| Ethan Yang | |
-| Rebecca Yu | |
+- **Harris Chen:** [statement]
+- **Wesley Maa:** [statement]
+- **Ethan Yang:** [statement]
+- **Rebecca Yu:** I extended the W&B importer to log our final experiments (`bench/import_wandb.py`, `bench/wandb_results.py`) and built the W&B dashboard to visualize and compare results. I wrote a script to validate and reproduce our results tables (`bench/summarize_final.py`), added tests, updated the reproduction instructions, and drafted the final report. My work focused on the re-measurement, validation, and explaining the results portions of the performance workflow.
 
 ## Submission Links
 
 | Item | Link / status |
 | --- | --- |
 | GitHub repository | [Team repository](https://github.com/WT-MM/hpml-wm-planning) |
-| Experiment-tracking dashboard | [Team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), public in the checked project settings |
-| Final report | [Report PDF](deliverables/Team28_HPML_Final_Report.pdf) · [Overleaf source](https://www.overleaf.com/project/6b2417c29ab61d41147ef068) |
-| Final presentation | [Slides PDF](deliverables/Team28_HPML_Final_Presentation.pdf) · [PowerPoint with narration](docs/HPML_Final_Presentation_Team28.pptx) · [Guide and timing](docs/presentation_guide.md) · [Shared team deck](https://docs.google.com/presentation/d/1Y-tB_1tvMDpa_01teVOujTH0jK8cbQRwyuP9maSm8sA/edit) |
+| Experiment-tracking dashboard | [Team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning) |
+| Final report | [Report PDF](deliverables/Team28_HPML_Final_Report.pdf) |
+| Final presentation | [Slides PDF](deliverables/Team28_HPML_Final_Presentation.pdf) |
 
-The 14-slide PowerPoint includes speaker notes. The presentation guide allocates
-10 minutes across the slides, including handoffs.
+The report and presentation in `deliverables/` are the same files uploaded to CourseWorks.
 
 ## 1. Problem Statement
 
@@ -249,7 +241,7 @@ A fresh full-run duration has not been validated in this integration.
 
 ## 7. Experiment Tracking
 
-- **Dashboard:** [public team project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), which redirects to CoreWeave Forge.
+- **Dashboard:** [public team project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning)
 - **Platform:** Weights & Biases / CoreWeave Forge.
 - **Baseline and optimized identifiers:** `historical-mpc_final_3x200-*` runs;
   the compared methods are `full` and `hybrid:k1000:m90-45`. Do not rely on unverified baseline/optimized tags.
