@@ -48,8 +48,18 @@ Required assets:
 
 DINOv2 code/cache must also be available for deserializing the released model.
 Use trusted project checkpoints: the historical loader uses `weights_only=False`.
-Obtain the two trained weights and their checksums from the experiment owner.
-Record the training shard manifests and actual training command as provenance.
+The [team's current report](https://www.overleaf.com/project/6b2417c29ab61d41147ef068)
+states that the original November 27 training checkpoints were not retained. It
+identifies December 17 retraining runs `retrain-refg-v2` and `retrain-norefg-v2`
+and model artifacts `refg-v2-retrain` and `norefg-v2-retrain` on the dashboard.
+Those run names were observed in the dashboard; their model contents and hashes
+have not been downloaded or independently verified in this integration.
+
+For a fresh run, obtain the chosen artifacts and checksums from the experiment
+owner, and record their training commands and shard manifests. Label results
+from retrained weights as a new experiment. The report's claimed matching
+per-task success on a 32-task check is not proof of identical weights or of
+reproducing the historical 600-task final evaluation.
 The collector/trainer sources are included, but their defaults are not proof of
 how the historical v2 weights were produced. Retraining with guessed defaults
 would create a new model, not reproduce the saved one.

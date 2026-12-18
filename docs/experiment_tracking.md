@@ -57,6 +57,9 @@ HPML_WANDB_SDK_TEST=1 WANDB_MODE=offline python -m unittest discover -s tests -p
 
 ## Dashboard status
 
+The team report also links this [comparison dashboard](https://forge.coreweave.com/wandb/wesley-maa-columbia-university/hpml-wm-planning/reports/Team-28-World-Model-Planning-Dashboard--VmlldzoxODQ1NDg0NA).
+The checks below used the project overview and individual run pages.
+
 Verified on December 17, 2026 (ET): the project overview displays **Public** and
 87 runs. All six `historical-mpc_final_3x200-*` runs appear in the project.
 Rebecca Yu is listed as the importer of the checked baseline and hybrid runs.
