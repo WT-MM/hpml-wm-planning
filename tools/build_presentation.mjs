@@ -1,3 +1,6 @@
+// Legacy builder: Ethan's December 16, 10-slide integration draft.
+// The final 14-slide deck is docs/HPML_Final_Presentation_Team28.pptx (PR #10).
+// This script does not rebuild that final deck or its embedded speaker notes.
 // Run with NODE_PATH set to the bundled artifact-tool node_modules directory.
 // PRESENTATIONS_SKILL and RUNTIME_PYTHON locate the validation helpers.
 import fs from 'node:fs/promises';
@@ -5,6 +8,12 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
+const root=process.cwd(), build=path.join(root,'.build','legacy-presentation');
+const finalPath=process.env.DECK_OUTPUT ? path.resolve(process.env.DECK_OUTPUT) : path.join(build,'HPML_Presentation_Integration_Draft_10slides.pptx');
+if(finalPath===path.join(root,'docs','HPML_Final_Presentation_Team28.pptx')) {
+  throw new Error('This legacy builder only recreates the earlier 10-slide draft. Choose a separate DECK_OUTPUT; the final 14-slide deck must be preserved.');
+}
+console.warn('Legacy presentation builder: recreating the earlier 10-slide integration draft. Use docs/HPML_Final_Presentation_Team28.pptx for the final presentation.');
 process.env.RUNTIME_NODE_MODULES ??= process.env.NODE_PATH;
 const require=createRequire(import.meta.url);
 const {Presentation,PresentationFile}=await import(pathToFileURL(require.resolve('@oai/artifact-tool')));
@@ -12,7 +21,6 @@ const skill=process.env.PRESENTATIONS_SKILL;
 if(!skill || !process.env.RUNTIME_PYTHON) throw new Error('Set PRESENTATIONS_SKILL and RUNTIME_PYTHON.');
 const {finalizePresentation,makeSpeakerNotesParagraphs,applyPresentationChartFont}=await import(pathToFileURL(path.join(skill,'container_tools/artifact_tool_utils.mjs')));
 const {defineLayoutSlot,fillLayoutSlot,addSlideNumber}=await import(pathToFileURL(path.join(skill,'container_tools/native_layout_slots.mjs')));
-const root=process.cwd(), build=path.join(root,'.build');
 await fs.mkdir(path.join(build,'slides'),{recursive:true});
 const metrics=JSON.parse(await fs.readFile('docs/generated/metrics.json','utf8'));
 const p=Presentation.create({slideSize:{width:1280,height:720}});
@@ -103,10 +111,10 @@ s=slide('Faster planning is feasible; retained success is unresolved','Systems e
 ],['docs/final_results.md; docs/demo.md']);
 [['4.80×','lower planning time'],['2.70 GiB','peak allocated memory'],['−4.5 pp','task success vs full']].forEach(([a,b],i)=>{const x=56+i*398;rect(s,x,250,370,230,'#EFF5F7');txt(s,a,x+22,281,330,90,43,i===2?navy:teal,true);txt(s,b,x+22,403,330,65,21);});txt(s,'Next: measure the speedup under a predeclared quality tolerance.',60,552,1160,65,25,navy,true);
 const candidate=path.join(build,'final-candidate.pptx');await(await PresentationFile.exportPptx(p)).save(candidate);
-await fs.writeFile('docs/speaker_notes.md','# Final presentation speaker notes\n\nLocal draft; presenter assignments are left to the team.\n\n'+notes.map((n,i)=>`## ${i+1}. ${n.title}\n\n${n.cues.map(c=>'- '+c).join('\n')}\n\nSources: ${n.sources.join('; ')}\n`).join('\n'));
+await fs.writeFile(path.join(build,'speaker_notes.md'),'# Earlier integration presentation notes (10 slides)\n\nThese notes accompany the December 16 integration draft. Use the [final 14-slide PowerPoint](../../docs/HPML_Final_Presentation_Team28.pptx) and its embedded notes for the presentation.\n\n'+notes.map((n,i)=>`## ${i+1}. ${n.title}\n\n${n.cues.map(c=>'- '+c).join('\n')}\n\nSources: ${n.sources.join('; ')}\n`).join('\n'));
 for(let i=0;i<p.slides.items.length;i++){const blob=await p.export({slide:p.slides.items[i],format:'png',scale:1});await fs.writeFile(path.join(build,'slides',`${i+1}.png`),new Uint8Array(await blob.arrayBuffer()));}
 console.log('Rendered',p.slides.items.length,'slides');
 const repaired=path.join(build,'final-portable.pptx');
 execFileSync(process.env.RUNTIME_PYTHON,['tools/fix_chart_workbook_fonts.py',candidate,repaired]);
-await finalizePresentation({workspaceDir:root,candidatePath:repaired,finalPath:process.env.DECK_OUTPUT ? path.resolve(process.env.DECK_OUTPUT) : path.join(root,'docs/HPML_Final_Presentation_Team28.pptx'),pythonExecutable:process.env.RUNTIME_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--require-native-table-slide','4','--require-native-table-slide','7'],fontPolicy:{basis:'design',families:['Arial']},verifyArtifactToolImport:true,explicitTotalSlideCount:10,requiredNativeTableOwnerSlides:[4,7],requiredNativeChartOwnerSlides:[3,8],materializeLiteralChartWorkbooks:true,receiptPath:path.join(build,'deck.validation.json')});
-console.log('Final presentation validated.');
+await finalizePresentation({workspaceDir:root,candidatePath:repaired,finalPath,pythonExecutable:process.env.RUNTIME_PYTHON,integrityValidatorPath:path.join(skill,'container_tools/inspect_presentation_package_integrity.py'),layoutValidatorPath:path.join(skill,'container_tools/inspect_presentation_layout_geometry.py'),layoutArgs:['--expected-slide-size-emu','12192000,6858000','--validate-bullet-geometry','--require-native-table-slide','4','--require-native-table-slide','7'],fontPolicy:{basis:'design',families:['Arial']},verifyArtifactToolImport:true,explicitTotalSlideCount:10,requiredNativeTableOwnerSlides:[4,7],requiredNativeChartOwnerSlides:[3,8],materializeLiteralChartWorkbooks:true,receiptPath:path.join(build,'deck.validation.json')});
+console.log('Earlier 10-slide integration draft validated. Final presentation unchanged.');

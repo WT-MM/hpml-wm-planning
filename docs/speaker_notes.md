@@ -1,6 +1,11 @@
-# Final presentation speaker notes
+# Earlier integration presentation notes (10 slides)
 
-Local draft; presenter assignments are left to the team.
+These notes accompany Ethan's December 16 integration draft. They are retained
+for reference and do not match the final 14-slide presentation.
+
+Use [the final PowerPoint](HPML_Final_Presentation_Team28.pptx), merged in PR #10.
+Its embedded notes contain the current narration and per-slide target times,
+which total 10:00. Presenter assignments remain a team decision.
 
 ## 1. Accelerating world-model planning
 

@@ -11,7 +11,17 @@ The earlier systems benchmark and full tracking instructions now live in
 [experiment_tracking.md](experiment_tracking.md). The final GPU command has one
 canonical home in [reproduction.md](reproduction.md).
 
-## Current validation
+## December 18 submission update
+
+Integration PR #6, including Rebecca's PR #8 work, is merged into `main`.
+Harris's final presentation and README link were merged through PR #10.
+The final presentation is the [14-slide PowerPoint](HPML_Final_Presentation_Team28.pptx),
+with narration and target times totaling 10:00 in its embedded notes.
+
+The December 16 builder and [separate notes](speaker_notes.md) below reproduce
+the earlier 10-slide integration draft. They are retained for reference.
+
+## December 17 validation
 
 - 57 non-SDK unit tests passed (59 discovered, two SDK tests opt-in).
 - Both opt-in tests passed separately against W&B 0.31.2 using offline transport.
@@ -29,8 +39,9 @@ canonical home in [reproduction.md](reproduction.md).
 
 No fresh GPU benchmark or simulator execution was performed. Missing historical
 model assets, final team documents and portal access are recorded in the
-[submission checklist](submission_checklist.md). The local PPTX remains an earlier
-handoff; the newer shared presentation has not been overwritten.
+[submission checklist](submission_checklist.md). At the December 17 check, the
+PPTX was an earlier handoff. PR #10 has since replaced it with the final
+14-slide presentation described above.
 
 ---
 
@@ -67,7 +78,7 @@ not implied by these local merges.
 - Rebuilt the README, final results narrative and reproduction instructions.
   The final result is 4.80× speedup with a 4.5 percentage-point success decrease.
   Earlier and final workloads remain separate.
-- Generated a 10-slide editable final deck, native speaker notes and the matching
+- Generated an earlier 10-slide integration deck, native speaker notes and the matching
   [Markdown notes](speaker_notes.md). The midpoint deck remains unchanged.
 - Added an offline [results walkthrough](results_demo.html) and
   [demonstration instructions](demo.md). It displays recorded data, not live MPC.
@@ -101,26 +112,30 @@ result file's SHA-256. CUDA performance and simulator execution were **not rerun
 The trained draft checkpoints and training manifests are absent; see
 [reproduction.md](reproduction.md) for the remaining assets and commands.
 
-## Rebuild the deck
+## Rebuild the earlier 10-slide integration draft
 
-The deck is authored using `@oai/artifact-tool` plus the installed Presentations
-skill validation helpers. Set the following paths to the installed runtime:
+This builder recreates the December 16 draft, not the final 14-slide deck.
+Use the [final PowerPoint](HPML_Final_Presentation_Team28.pptx) and its embedded
+notes for the presentation. To reproduce the earlier draft for reference,
+set the following paths to the installed runtime. The builder uses
+`@oai/artifact-tool` and the installed Presentations skill validation helpers.
 
 ```bash
 export NODE_PATH=/path/to/runtime/node_modules
 export PRESENTATIONS_SKILL=/path/to/presentations/skill
 export RUNTIME_PYTHON=/path/to/runtime/python3
-export DECK_OUTPUT="$PWD/artifacts/HPML_Final_Presentation_Team28_rebuilt.pptx"
-mkdir -p artifacts
 node tools/build_presentation.mjs
 ```
 
-The output must be a new file; validation does not overwrite an existing deck.
-The builder also regenerates the Markdown speaker notes. A narrow packaging
-helper fills a missing default font in newly generated chart workbooks and adds
-source notes without changing their values, formulas or chart ranges.
+The default output is
+`.build/legacy-presentation/HPML_Presentation_Integration_Draft_10slides.pptx`,
+with its Markdown notes in the same directory. `DECK_OUTPUT` can select another
+new draft file, but the builder rejects the final deck's canonical path.
+It leaves the final deck and the archived notes under `docs/` unchanged.
+A narrow packaging helper fills a missing default font in newly generated chart
+workbooks and adds source notes without changing values, formulas or chart ranges.
 
-## Hand off for review
+## December 16 handoff instructions (historical)
 
 Review the final results, slides and implementation diff against the base main
 commit. The owner can merge the team branches and take the integration commit,
