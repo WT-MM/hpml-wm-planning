@@ -22,6 +22,13 @@ Rebecca Yu (rjy2109) - Evaluation and Reproducibility
 
 ### Contribution summary
 
+| Member | Contribution |
+| --- | --- |
+| Harris Chen | |
+| Wesley Maa | |
+| Ethan Yang | |
+| Rebecca Yu | |
+
 ## Submission Links
 
 | Item | Link / status |
@@ -33,7 +40,12 @@ Rebecca Yu (rjy2109) - Evaluation and Reproducibility
 
 ## 1. Problem Statement
 
-*Pending team write-up.*
+We investigate how to reduce planning latency in DINO-WM while maintaining task
+success on the PushT manipulation benchmark. At inference time, the cross-entropy
+method (CEM) in the baseline planner evaluates 300 candidate action sequences in
+each of 30 iterations, requiring 9,000 full-model rollouts per plan. These repeated
+predictions limit how often the agent can replan. We aim to speed up each rollout
+and use a lightweight model to screen candidates before full-model evaluation.
 
 ## 2. Model and Setup
 
@@ -229,16 +241,18 @@ are not experiment execution times.
 
 ## 9. AI Use Disclosure
 
-**Did the team use AI tools?** Yes. This section covers Ethan Yang's work.
+**Did your team use any AI tool in this project?**
 
-| Tool | Use | Affected materials | Verification |
+- [ ] No, we did not use any AI tool.
+- [x] Yes, as described below.
+
+| Tool | What we used it for | Files or sections affected | How we checked the result |
 | --- | --- | --- | --- |
-| GitHub Copilot | Coding assistance | Project code | All 59 tests passed on the packaged code. The results tables were regenerated from saved measurements. |
-| DeepL Write | Wording and grammar edits | Project documentation | Author review pending confirmation. |
+| Claude (Anthropic) | Technical clarification, implementation assistance, exploratory speculative planning, debugging, numerical validation, experiment tracking, visualization, and documentation | Benchmark scripts (bench/planbench.py, bench/draftscan.py, bench/summarize.py, bench/import_wandb.py), tests, README | GPU benchmark measurements, numerical agreement checks, simulator evaluations, and automated tests |
+| OpenAI Codex | Code review, implementation assistance, debugging, W&B integration, and reproducibility documentation | Benchmark and experiment-processing scripts (bench/import_wandb.py, bench/wandb_results.py, bench/summarize_final.py), tests, and README | Automated tests, dry-run validation, and comparison against recorded experimental results |
+| ChatGPT | Literature research assistance, technical clarification, figure preparation, and numerical consistency checks | Final report, bibliography, and figures | Cross-checked citations against original publications and measurements against experimental logs and source code |
 
-OpenAI Codex also assisted with integration, testing, documentation and packaging.
-Its suggested hypotheses, results interpretations and contribution summaries were
-removed from this README. Conversation links and team review are pending.
+We independently interpreted the profiling results and developed the reasoning/experimental conclusions. We take responsibility for the submitted code, methods, results, analysis, and conclusions. We reviewed and verified all AI-assisted contributions.
 
 ## 10. License and Citation
 
