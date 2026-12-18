@@ -1,131 +1,261 @@
-# Accelerating World-Model Planning with Reference-Conditioned Rollouts
+# HPML Final Project: Accelerating World-Model Planning with Reference-Conditioned Rollouts
 
-COMS 6998 High Performance Machine Learning, Fall 2026, Team 28:
-Huaiyu (Harris) Chen, Wesley Maa, Ethan Yang, Rebecca Yu.
+> **Course:** COMS 6998 High Performance Machine Learning, Columbia University
+>
+> **Semester:** Fall 2026
+>
+> **Instructor:** Dr. Kaoutar El Maghraoui
 
-We benchmark DINO-WM planning on PushT, optimize its rollout computation, and
-compare reference-conditioned draft-and-verify planning against an optimized full model.
-This integration brings together the implementation merged in PR #7, the final
-validation and presentation work in PR #6, and Rebecca Yu's tracking and table
-exports from PR #8. Historical experiment artifacts
-remain unchanged. The local validation checks code and saved results, not a new GPU run.
+## Team Information
 
-## Final result
+**Team ID:** 28
 
-On the saved **3 seeds × 200 sampled tasks** closed-loop evaluation, the hybrid
-planner takes **2.673 s mean episode planning time**, versus **12.830 s** for the
-compiled full planner: **4.80× speedup** (paired bootstrap 95% CI 4.73–4.87).
-Its success rate is **44.3% (266/600)** versus **48.8% (293/600)**, a **4.5 percentage-point decrease**.
-Peak allocated GPU memory is **2.70 GiB**, versus **8.83 GiB**.
+### Roles assigned at midpoint
 
-[Raw MPC measurements](results/mpc_final_3x200/specplan_eval.json) ·
-[Open-loop benchmark data](results/mid2_all/results.json) ·
-[Comparison tables](docs/final_tables/summary.md) ·
-[Reproduction instructions](docs/reproduction.md) ·
-[Experiment tracking](docs/experiment_tracking.md) ·
-[Integration and validation record](docs/integration.md) ·
-[Submission checklist](docs/submission_checklist.md)
+Harris Chen (hhc2137) - Baseline and Data
 
-![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
+Wesley Maa (wm2505) - Predictor and Training
 
-## Quickstart with recorded results
+Ethan Yang (ey2419) - Profiling and Integration
 
-From the repository root, Python 3.9+ can validate the recorded results and export
-all comparison tables using only the standard library:
+Rebecca Yu (rjy2109) - Evaluation and Reproducibility
+
+### Contribution summary
+
+## Submission Links
+
+| Item | Link / status |
+| --- | --- |
+| GitHub repository | [Team repository](https://github.com/WT-MM/hpml-wm-planning) |
+| Experiment-tracking dashboard | [Team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), public in the checked project settings |
+| Final report | [Team Overleaf source](https://www.overleaf.com/project/6b2417c29ab61d41147ef068); final PDF export pending |
+| Final presentation | [Shared team deck](https://docs.google.com/presentation/d/1Y-tB_1tvMDpa_01teVOujTH0jK8cbQRwyuP9maSm8sA/edit); final submission export pending |
+
+## 1. Problem Statement
+
+*Pending team write-up.*
+
+## 2. Model and Setup
+
+- **Model:** DINO-WM PushT checkpoint `model_latest.pth`, DINOv2 `dinov2_vits14`
+  encoder, ViT predictor with 6 layers and 16 heads, and context of 3 frames ×
+  196 tokens. The learned draft predicts low-rank residuals around a reference rollout.
+- **Framework:** recorded Python 3.12.15, PyTorch 2.15.0+cu132 and CUDA 13.2;
+  see the [environment snapshot](results/env_freeze.txt).
+- **Dataset:** released PushT `pusht_noise.zip` from [DINO-WM's OSF assets](https://osf.io/bmw48/).
+  The final evaluation samples 200 task instances per seed from validation episodes
+  and the last 500 training episodes reserved from draft training. The dataset is
+  external; its total size and dataset-specific license are not recorded here and
+  must be checked with the upstream release before redistribution.
+- **Upstream changes:** external [DINO-WM](https://github.com/gaoyuezhou/dino_wm)
+  is pinned to `0a9492fa12044b852ae9e001cc74604b79c8bb0c`.
+  This repository supplies runtime patches, benchmark harnesses, draft models and
+  evaluation tools; it does not edit the external source checkout.
+- **Hardware:** one NVIDIA GeForce RTX 5090 for the headline result. The systems
+  benchmark records an AMD Ryzen 9 9950X CPU and driver 580.142; separate two-GPU
+  experiments are reported in their own panels.
+
+Model and hardware details: [recorded systems setup](results/mid2_all/summary.md).
+Final configuration: [raw evaluation](results/mpc_final_3x200/specplan_eval.json).
+
+## 3. Baseline, Bottleneck and Optimizations
+
+| Study | Baseline | Measurements |
+| --- | --- | --- |
+| Open-loop planning | `official` | [Benchmark data](results/mid2_all/results.json) · [Phase timings](results/mid2_all/summary.md) · [Profiler output](results/mid2_seed99/profile_official.txt) |
+| Closed-loop MPC | `full` | [Evaluation data](results/mpc_final_3x200/specplan_eval.json) |
+
+*The team will add its bottleneck analysis and optimization hypotheses here.*
+
+## 4. Results Summary
+
+Final closed-loop MPC comparison: `full` versus `hybrid:k1000:m90-45`.
+
+| Metric | Baseline | Optimized | Change | Source |
+| --- | ---: | ---: | --- | --- |
+| Task success | 48.8% (293/600) | 44.3% (266/600) | −4.5 percentage points | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
+| Mean episode planning time | 12.830 s | 2.673 s | 4.80× speedup, paired 95% CI 4.73–4.87 | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
+| Median episode planning time | 16.160 s | 3.303 s | Lower median latency | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
+| Peak allocated GPU memory | 8.83 GiB | 2.70 GiB | Lower peak allocation | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
+
+**Measurement method:** seeds 99, 100 and 101, with 200 sampled task instances per
+seed and method. One warm-up episode per seed and method is excluded. GPU timers
+synchronize around each planning call; episode planning time sums up to two calls
+and excludes simulator execution, loading and goal encoding. Speedup divides
+pooled mean episode times. The paired bootstrap uses 5,000 resamples and seed 0.
+Memory is peak PyTorch allocation, not total device usage.
+
+[Recorded results for all methods](docs/final_tables/summary.md)
+
+## 5. Repository Structure
+
+```text
+.
+├── README.md
+├── requirements.txt           # recorded GPU package versions; CUDA build installed separately
+├── requirements-local.txt     # Mac / CPU validation dependencies
+├── requirements-wandb.txt     # pinned experiment-tracking SDK
+├── bench/                     # planning, training, profiling, evaluation and result exporters
+├── tests/                     # numerical, aggregation and importer checks
+├── tools/                     # offline results walkthrough builder
+├── results/                   # historical JSON, logs, profiler output and environment snapshot
+└── docs/                      # reproduction guides, generated tables, figures and earlier decks
+```
+
+Experiment settings are stored in the result JSON `args`/metadata rather than a
+`configs/` directory. Final submission exports and a project-level license file
+are not yet present.
+
+| Files | Purpose |
+| --- | --- |
+| `bench/planbench.py`, `bench/multigpu_bench.py` | Systems optimizations, profiling and candidate splitting across GPUs |
+| `bench/probe_phase0.py`, `bench/probe_math.py` | Numerical diagnostics and low-rank controls |
+| `bench/collect_cem_data.py`, `bench/train_refg.py` | Training-data collection and draft training |
+| `bench/specplan_models.py`, `bench/specplan_eval.py` | Draft models, online ridge and hybrid evaluation |
+| `bench/mpceval.py`, `bench/mpc_utils.py` | Simulator stepping, episode splits and aggregation |
+| `bench/import_wandb.py`, `bench/wandb_results.py` | Recorded-experiment validation and dashboard import |
+| `bench/summarize_final.py`, `bench/final_results.py` | Comparison tables, saved-result audit and plot |
+
+## 6. How to Reproduce
+
+### 6.1 Environment
+
+For saved-result analysis and local checks on a Mac, use Python 3.12:
+
+```bash
+git clone https://github.com/WT-MM/hpml-wm-planning.git
+cd hpml-wm-planning
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-local.txt
+```
+
+Fresh GPU experiments require Linux, an NVIDIA CUDA GPU and the recorded software
+stack in Section 2. Install the matching CUDA PyTorch build and `requirements.txt`
+using the [GPU setup guide](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks).
+The historical `accelerate` version was not recorded. No minimum GPU capacity
+has been validated independently of the measured RTX 5090 setup.
+
+### 6.2 Data
+
+Download the upstream `datasets/pusht_noise.zip` and `checkpoints/outputs.zip`
+from [OSF](https://osf.io/bmw48/). Extract them outside the checkout into
+`$HPML_W/data/pusht_noise/` and `$HPML_W/ckpt/outputs/pusht/`, respectively.
+The [asset checklist](docs/reproduction.md#fresh-nvidia-gpu-evaluation) specifies
+the upstream commit, DINOv2 cache and environment variables. Data and weights
+are not committed; there is no `download_dataset.sh` in this repository.
+
+### 6.3 Baseline and Optimized Runs
+
+The [complete GPU command](docs/reproduction.md#fresh-nvidia-gpu-evaluation)
+runs the baseline and all five alternatives in the same evaluation, with the
+recorded seeds, task counts and CEM settings. Use a separate output directory
+for fresh runs. The [systems reproduction commands](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks)
+rerun the earlier official baseline and systems ablations.
+
+**Checkpoint limitation:** the original Ref G and NoRef G weights used for the
+historical evaluation are absent. The report identifies later retraining artifacts,
+but their hashes and contents have not been verified here; results from those
+weights must be labeled as a new experiment. See the asset checklist before
+attempting GPU reproduction.
+
+### 6.4 Evaluation
+
+`bench/specplan_eval.py` performs simulator evaluation as part of the full GPU
+command above. To audit the saved per-task arrays and regenerate the metrics locally:
+
+```bash
+python bench/final_results.py --out-dir /tmp/hpml-final-audit --plot
+python -m unittest discover -s tests -v
+```
+
+The audit checks recorded summary metrics, seed ordering, task counts, finite
+values and timing totals. These commands do not rerun the simulator. The optional
+W&B SDK tests are skipped unless explicitly enabled; see the
+[tracking test instructions](docs/experiment_tracking.md).
+
+### 6.5 Profiling
+
+The [systems reproduction commands](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks)
+pass `--profile --phase-tasks 1` to `bench/planbench.py` and save
+`profile_<variant>.txt` tables. The saved
+[official profiler table](results/mid2_seed99/profile_official.txt) and
+[phase/scaling summary](results/mid2_all/summary.md) can be inspected without a GPU.
+These outputs are text tables, not Perfetto traces.
+
+### 6.6 Quickstart: Headline Result
+
+From the repository root, regenerate the headline table from the recorded results
+with Python 3.9+ and only the standard library:
 
 ```bash
 python3 -S bench/summarize_final.py --output-dir /tmp/hpml-tables
 ```
 
-This retains recorded confidence intervals. The NumPy command below also
-recalculates and checks the bootstrap intervals. Neither command runs a new
-experiment.
+Read `/tmp/hpml-tables/summary.md`, under **Closed-loop MPC**, for the baseline
+and hybrid comparison in Section 4. This needs no GPU, checkpoint, login or
+network; it reproduces the table from saved measurements, not GPU execution.
+Add `--bootstrap` in the local environment to recompute the confidence intervals.
+A fresh full-run duration has not been validated in this integration.
 
-## Run local checks on a Mac
+## 7. Experiment Tracking
 
-Use Python 3.12. The local requirements deliberately omit the Linux/CUDA simulator stack.
+- **Dashboard:** [public team project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), which redirects to CoreWeave Forge.
+- **Platform:** Weights & Biases / CoreWeave Forge.
+- **Baseline and optimized identifiers:** `historical-mpc_final_3x200-*` runs;
+  the compared methods are `full` and `hybrid:k1000:m90-45`. Do not rely on unverified baseline/optimized tags.
+- **Comparison view:** [Team 28 dashboard report](https://forge.coreweave.com/wandb/wesley-maa-columbia-university/hpml-wm-planning/reports/Team-28-World-Model-Planning-Dashboard--VmlldzoxODQ1NDg0NA).
+- **Run verification:** [baseline and hybrid run links and metrics](docs/experiment_tracking.md#dashboard-status).
+  They were checked as finished historical imports with `import/complete=true`.
+  Project settings showed Public; anonymous access was not separately tested.
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-local.txt
-python -m unittest discover -s tests -v
-python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
-python bench/final_results.py --out-dir docs/generated --plot
-```
-
-`summarize_final.py` exports six experiment panels to five CSVs, keeping each
-protocol and baseline separate. `final_results.py` recomputes every stored summary metric from the raw arrays,
-checks seed order, task counts, finite values and timing totals, and writes the
-presentation data. It needs NumPy only unless `--plot` is requested. No model,
-checkpoint, GPU, W&B login or network is needed for that audit.
-The optional W&B SDK test is separate and skipped unless explicitly enabled.
-
-## Code map
-
-| Files | Purpose |
-|---|---|
-| `bench/planbench.py` | Official baseline, cached encodings, SDPA, precision, compilation and KV reuse variants |
-| `bench/multigpu_bench.py` | Candidate splitting across GPUs |
-| `bench/probe_phase0.py`, `probe_math.py` | Numerical diagnostics, low-rank probes and zero-training controls |
-| `bench/mpceval.py`, `mpc_utils.py` | Simulator stepping, episode splits and aggregation |
-| `bench/collect_cem_data.py`, `train_refg.py` | Training-data collection and learned draft training |
-| `bench/specplan_models.py`, `specplan_eval.py` | Reference G, no-reference baseline, online ridge and hybrid evaluation |
-| `bench/import_wandb.py`, `wandb_results.py` | Validate five result formats and import recorded experiments into W&B |
-| `bench/summarize_final.py` | Export systems, GPU scaling, speculative planning and MPC comparison tables |
-| `bench/final_results.py` | Saved-result audit and final tables/plot |
-
-`probe_phase0` and `specplan_eval` now share the `UnmaskedReusePredict`
-implementation from `planbench`, with CPU numerical regression coverage.
-
-## GPU reproduction
-
-Fresh planning runs require an NVIDIA GPU, the pinned DINO-WM source, PushT data,
-the released world-model checkpoint, and the team's trained draft checkpoints.
-The trained draft weights and training shards are **not included in this repository**.
-See [reproduction.md](docs/reproduction.md) for the exact saved final configuration,
-asset checklist, a smoke run and the full evaluation command.
-
-The recorded GPU environment is in `results/env_freeze.txt`. `requirements.txt`
-pins the recorded package versions where available; install the matching CUDA
-build separately. The historical `accelerate` version was not recorded. Use
-`requirements-local.txt` for Mac checks.
-
-## Experiment tracking
-
-The importer supports PlanBench, SpecPlan/MPC, multi-GPU, phase-zero diagnostics,
-and draft-scan results. Validate the six final comparison inputs without an SDK,
-credentials, network access, or GPU:
+Validate the six final comparison inputs without credentials, an SDK or a GPU:
 
 ```bash
-python -S bench/import_wandb.py --dry-run --results \
+python3 -S bench/import_wandb.py --dry-run --results \
   results/mid2_all results/mpc_final_3x200 results/spec_v2_compiled32 \
   results/sys_2gpu_eager results/sys_2gpu_compile results/sys_unmasked_seed99
 ```
 
-See [tracking instructions](docs/experiment_tracking.md) for supported schemas,
-units, duplicate detection, SDK tests, and upload commands. The
-[team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning)
-is public and includes all six final MPC methods. The full and hybrid runs were
-verified as finished with `import/complete=true`; see the
-[dashboard verification](docs/experiment_tracking.md#dashboard-status).
-Import timestamps are not experiment execution timestamps.
+The [tracking guide](docs/experiment_tracking.md) covers five supported result
+formats, units, duplicate detection and upload commands. Dashboard import times
+are not experiment execution times.
 
-## AI use disclosure (partial)
+## 8. Correctness, Trade-offs and Observations
 
-OpenAI Codex helped polish and organize the README, integrate branches,
-check saved results and package the code. This revision removes the
-interpretations of planning speed and task success that Codex suggested.
+[Numerical tests](tests/test_integrated_torch.py) · [Task outcomes](results/mpc_final_3x200/specplan_eval.json)
 
-Checks included running the tests, comparing exported tables and checking the
-saved metrics against the dashboard. Packaging did not include a new GPU run.
+*The team will add its own assessment of correctness and trade-offs here.*
 
-The [AI-use record](docs/ai_use_integration.md) covers the packaging session.
-The full team disclosure and conversation links are pending.
+## 9. AI Use Disclosure
 
-## Credits
+**Did the team use AI tools?** Yes. This section covers Ethan Yang's work.
 
-World model, simulator and released checkpoint: [DINO-WM](https://github.com/gaoyuezhou/dino_wm),
-Zhou et al. (2024), MIT license, pinned commit `0a9492fa12044b852ae9e001cc74604b79c8bb0c`.
-Original branch authorship is retained in Git history. The midpoint deck's role labels
-are planning assignments, not an independent record of individual contributions.
+| Tool | Use | Affected materials | Verification |
+| --- | --- | --- | --- |
+| GitHub Copilot | Coding assistance | Project code | All 59 tests passed on the packaged code. The results tables were regenerated from saved measurements. |
+| DeepL Write | Wording and grammar edits | Project documentation | Author review pending confirmation. |
+
+OpenAI Codex also assisted with integration, testing, documentation and packaging.
+Its suggested hypotheses, results interpretations and contribution summaries were
+removed from this README. Conversation links and team review are pending.
+
+## 10. License and Citation
+
+The upstream DINO-WM project is credited to Zhou et al. (2024) and is identified
+as MIT-licensed in our integration record. This checkout has **no project-level
+LICENSE file**; the team's licensing decision remains pending. Dataset and
+checkpoint terms must be checked separately; the template's example MIT license
+is not a license grant for this repository.
+
+```bibtex
+@misc{team282026hpml,
+  title  = {Accelerating World-Model Planning with Reference-Conditioned Rollouts},
+  author = {Chen, Huaiyu and Maa, Wesley and Yang, Ethan and Yu, Rebecca},
+  year   = {2026},
+  note   = {HPML Fall 2026 Final Project, Columbia University},
+  url    = {https://github.com/WT-MM/hpml-wm-planning}
+}
+```
+
+**Contact:** open an issue in the [team repository](https://github.com/WT-MM/hpml-wm-planning/issues).
