@@ -113,10 +113,9 @@ Import timestamps are not experiment execution timestamps.
 
 ## AI use disclosure (partial)
 
-OpenAI Codex helped integrate branches, check saved results, prepare documentation
-and package the code. It also drafted README text about performance and task
-quality. This revision removes the interpretive passages. The team still needs
-to provide its own analysis.
+OpenAI Codex helped polish and organize the README, integrate branches,
+check saved results and package the code. This revision removes the
+interpretations of planning speed and task success that Codex suggested.
 
 Checks included running the tests, comparing exported tables and checking the
 saved metrics against the dashboard. Packaging did not include a new GPU run.
