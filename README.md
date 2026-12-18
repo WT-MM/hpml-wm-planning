@@ -31,7 +31,7 @@ end-to-end speedup claim. The original 16-task result is preserved in
 - [Reproduction instructions](docs/reproduction.md)
 - [Integration and validation record](docs/integration.md)
 - [Submission checklist](docs/submission_checklist.md) and [integration AI-use record](docs/ai_use_integration.md)
-- [Local final presentation](docs/HPML_Final_Presentation_Team28.pptx) and [speaker notes](docs/speaker_notes.md)
+- [Final presentation](docs/HPML_Final_Presentation_Team28.pptx) — 10-minute deck with target times and narration in the PowerPoint notes.
 - [Offline results walkthrough](docs/results_demo.html) and [demo instructions](docs/demo.md)
 
 ![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
