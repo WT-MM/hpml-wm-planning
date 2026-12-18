@@ -35,8 +35,11 @@ Rebecca Yu (rjy2109) - Evaluation and Reproducibility
 | --- | --- |
 | GitHub repository | [Team repository](https://github.com/WT-MM/hpml-wm-planning) |
 | Experiment-tracking dashboard | [Team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), public in the checked project settings |
-| Final report | [Team Overleaf source](https://www.overleaf.com/project/6b2417c29ab61d41147ef068); final PDF export pending |
-| Final presentation | [Shared team deck](https://docs.google.com/presentation/d/1Y-tB_1tvMDpa_01teVOujTH0jK8cbQRwyuP9maSm8sA/edit); final submission export pending |
+| Final report | [Report PDF](deliverables/Team28_HPML_Final_Report.pdf) · [Overleaf source](https://www.overleaf.com/project/6b2417c29ab61d41147ef068) |
+| Final presentation | [Slides PDF](deliverables/Team28_HPML_Final_Presentation.pdf) · [PowerPoint with narration](docs/HPML_Final_Presentation_Team28.pptx) · [Guide and timing](docs/presentation_guide.md) · [Shared team deck](https://docs.google.com/presentation/d/1Y-tB_1tvMDpa_01teVOujTH0jK8cbQRwyuP9maSm8sA/edit) |
+
+The 14-slide PowerPoint includes speaker notes. The presentation guide allocates
+10 minutes across the slides, including handoffs.
 
 ## 1. Problem Statement
 
@@ -85,7 +88,7 @@ multiplications in linear layers and attention accounted for 59% of GPU time
 among the top recorded kernels.
 
 The table pairs the design goals in Sections III–IV of the
-[team report](https://www.overleaf.com/project/6b2417c29ab61d41147ef068) with
+[team report](deliverables/Team28_HPML_Final_Report.pdf) with
 the [measured results](docs/final_tables/systems.csv). All speedups compare
 mean time per plan with `official` and exclude one-time compilation.
 
@@ -130,19 +133,19 @@ Memory is peak PyTorch allocation, not total device usage.
 ```text
 .
 ├── README.md
+├── LICENSE                    # MIT license
+├── deliverables/              # final report and presentation PDFs
 ├── requirements.txt           # recorded GPU package versions; CUDA build installed separately
 ├── requirements-local.txt     # Mac / CPU validation dependencies
 ├── requirements-wandb.txt     # pinned experiment-tracking SDK
 ├── bench/                     # planning, training, profiling, evaluation and result exporters
 ├── tests/                     # numerical, aggregation and importer checks
-├── tools/                     # offline results walkthrough builder
+├── tools/                     # workload analysis, offline demo and earlier slide builder
 ├── results/                   # historical JSON, logs, profiler output and environment snapshot
-└── docs/                      # reproduction guides, generated tables, figures and earlier decks
+└── docs/                      # reproduction guides, tables, figures, PowerPoint and presentation guide
 ```
 
-Experiment settings are stored in the result JSON `args`/metadata rather than a
-`configs/` directory. Final submission exports and a project-level license file
-are not yet present.
+The result JSON files store experiment settings in their `args` and metadata fields.
 
 | Files | Purpose |
 | --- | --- |
@@ -204,6 +207,7 @@ command above. To audit the saved per-task arrays and regenerate the metrics loc
 
 ```bash
 python bench/final_results.py --out-dir /tmp/hpml-final-audit --plot
+python tools/analyze_planning_work.py
 python -m unittest discover -s tests -v
 ```
 
@@ -211,6 +215,13 @@ The audit checks recorded summary metrics, seed ordering, task counts, finite
 values and timing totals. These commands do not rerun the simulator. The optional
 W&B SDK tests are skipped unless explicitly enabled; see the
 [tracking test instructions](docs/experiment_tracking.md).
+
+To reproduce the presentation’s workload comparison, `analyze_planning_work.py`
+checks 18 saved counters across methods and seeds and runs seven synthetic CPU
+cases. It writes [the workload analysis](docs/generated/planning_work.json).
+Full CEM evaluates 9,000 candidates per plan with DINO-WM. The hybrid planner
+evaluates 1,830 (79.7% fewer). These counts include reference candidates and
+exclude the final check of the mean plan.
 
 ### 6.5 Profiling
 
@@ -270,7 +281,7 @@ retained all 30 and selected the same best candidate. With compiled FP16 and
 key-value reuse, the maximum absolute difference in objective value was 0.00394
 across candidates, compared with a baseline objective range of 1.37.
 
-**Observations from the [team report](https://www.overleaf.com/project/6b2417c29ab61d41147ef068)
+**Observations from the [team report](deliverables/Team28_HPML_Final_Report.pdf)
 (Sections IV–V)**
 
 - **Observation caching.** Encoding the initial observation once per plan gave a
@@ -308,11 +319,9 @@ We independently interpreted the profiling results and developed the reasoning/e
 
 ## 10. License and Citation
 
-The upstream DINO-WM project is credited to Zhou et al. (2024) and is identified
-as MIT-licensed in our integration record. This checkout has **no project-level
-LICENSE file**; the team's licensing decision remains pending. Dataset and
-checkpoint terms must be checked separately; the template's example MIT license
-is not a license grant for this repository.
+Team 28 releases this project under the [MIT License](LICENSE). The project
+builds on DINO-WM by Zhou et al. (2024). The upstream code, datasets and model
+checkpoints remain subject to their respective terms.
 
 ```bibtex
 @misc{team282026hpml,
