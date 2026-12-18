@@ -5,7 +5,9 @@ Huaiyu (Harris) Chen, Wesley Maa, Ethan Yang, Rebecca Yu.
 
 We benchmark DINO-WM planning on PushT, optimize its rollout computation, and
 compare reference-conditioned draft-and-verify planning against an optimized full model.
-This integration branch brings together PRs #2–#5. Historical experiment artifacts
+This integration brings together the implementation merged in PR #7, the final
+validation and presentation work in PR #6, and Rebecca Yu's tracking and table
+exports from PR #8. Historical experiment artifacts
 remain unchanged. The local validation checks code and saved results, not a new GPU run.
 
 ## Final result
@@ -22,14 +24,30 @@ The original systems-only benchmark and the final learned-planner evaluation use
 end-to-end speedup claim. The original 16-task result is preserved in
 [the midpoint summary](results/mid2_all/summary.md).
 
+- [All six experiment panels](docs/final_tables/summary.md) and [systems benchmarks](docs/systems_benchmarks.md)
+- [Experiment tracking and upload instructions](docs/experiment_tracking.md)
 - [Final results and limitations](docs/final_results.md)
 - [Audited full results table](docs/generated/table.md) and [CSV](docs/generated/metrics.csv)
 - [Reproduction instructions](docs/reproduction.md)
 - [Integration and validation record](docs/integration.md)
+- [Submission checklist](docs/submission_checklist.md) and [integration AI-use record](docs/ai_use_integration.md)
 - [Local final presentation](docs/HPML_Final_Presentation_Team28.pptx) and [speaker notes](docs/speaker_notes.md)
 - [Offline results walkthrough](docs/results_demo.html) and [demo instructions](docs/demo.md)
 
 ![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
+
+## Quickstart with recorded results
+
+From the repository root, Python 3.9+ can validate the recorded results and export
+all comparison tables using only the standard library:
+
+```bash
+python3 -S bench/summarize_final.py --output-dir /tmp/hpml-tables
+```
+
+This retains recorded confidence intervals. The NumPy command below also
+recalculates and checks the bootstrap intervals. Neither command runs a new
+experiment.
 
 ## Run local checks on a Mac
 
@@ -40,11 +58,13 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-local.txt
 python -m unittest discover -s tests -v
+python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
 python bench/final_results.py --out-dir docs/generated --plot
 python tools/build_results_demo.py
 ```
 
-`final_results.py` recomputes every stored summary metric from the raw arrays,
+`summarize_final.py` exports six experiment panels to five CSVs, keeping each
+protocol and baseline separate. `final_results.py` recomputes every stored summary metric from the raw arrays,
 checks seed order, task counts, finite values and timing totals, and writes the
 presentation data. It needs NumPy only unless `--plot` is requested. No model,
 checkpoint, GPU, W&B login or network is needed for that audit.
@@ -60,6 +80,8 @@ The optional W&B SDK test is separate and skipped unless explicitly enabled.
 | `bench/mpceval.py`, `mpc_utils.py` | Simulator stepping, episode splits and aggregation |
 | `bench/collect_cem_data.py`, `train_refg.py` | Training-data collection and learned draft training |
 | `bench/specplan_models.py`, `specplan_eval.py` | Reference G, no-reference baseline, online ridge and hybrid evaluation |
+| `bench/import_wandb.py`, `wandb_results.py` | Validate five result formats and import recorded experiments into W&B |
+| `bench/summarize_final.py` | Export systems, GPU scaling, speculative planning and MPC comparison tables |
 | `bench/final_results.py` | Saved-result audit and final tables/plot |
 
 `probe_phase0` and `specplan_eval` now share the `UnmaskedReusePredict`
@@ -73,23 +95,30 @@ The trained draft weights and training shards are **not included in this reposit
 See [reproduction.md](docs/reproduction.md) for the exact saved final configuration,
 asset checklist, a smoke run and the full evaluation command.
 
-The recorded GPU environment is in `results/env_freeze.txt`. Installing the broad
-runtime `requirements.txt` alone does not reproduce those exact versions.
+The recorded GPU environment is in `results/env_freeze.txt`. `requirements.txt`
+pins the recorded package versions where available; install the matching CUDA
+build separately. The historical `accelerate` version was not recorded. Use
+`requirements-local.txt` for Mac checks.
 
-## Historical experiment tracking
+## Experiment tracking
 
-`bench/import_wandb.py` imports the older `planbench.py` `results.json` schema.
-It does **not** accept the final `specplan_eval.json` schema. Do not rename files to
-force compatibility. Its dry run needs no SDK or credentials:
+The importer supports PlanBench, SpecPlan/MPC, multi-GPU, phase-zero diagnostics,
+and draft-scan results. Validate the six final comparison inputs without an SDK,
+credentials, network access, or GPU:
 
 ```bash
-python bench/import_wandb.py --results results/mid2_all --dry-run
+python -S bench/import_wandb.py --dry-run --results \
+  results/mid2_all results/mpc_final_3x200 results/spec_v2_compiled32 \
+  results/sys_2gpu_eager results/sys_2gpu_compile results/sys_unmasked_seed99
 ```
 
-To import that supported historical data, install `requirements-wandb.txt`, log in,
-and run `python bench/import_wandb.py --results results/mid2_all --entity YOUR_TEAM`.
-Existing runs: https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning.
-This local integration does not upload or remeasure anything.
+See [tracking instructions](docs/experiment_tracking.md) for supported schemas,
+units, duplicate detection, SDK tests, and upload commands. The
+[team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning)
+is public and includes all six final MPC methods. The full and hybrid runs were
+verified as finished with `import/complete=true`; see the
+[dashboard verification](docs/experiment_tracking.md#dashboard-status).
+Import timestamps are not experiment execution timestamps.
 
 ## Credits
 

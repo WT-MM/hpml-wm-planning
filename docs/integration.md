@@ -1,4 +1,40 @@
-# Local final integration
+# Final packaging integration — December 17, 2026
+
+The integration branch incorporates upstream `main` at `13cb508`, the existing
+PR #6 head `4ff91b8`, and Rebecca Yu's PR #8 at `7940246`. Original commits and
+authorship are retained. The README conflict was resolved to preserve the final
+MPC result and its quality tradeoff while adding all five W&B formats and the
+six-panel table exporter. Historical experiment files are unchanged.
+
+The earlier systems benchmark and full tracking instructions now live in
+[systems_benchmarks.md](systems_benchmarks.md) and
+[experiment_tracking.md](experiment_tracking.md). The final GPU command has one
+canonical home in [reproduction.md](reproduction.md).
+
+## Current validation
+
+- 57 non-SDK unit tests passed (59 discovered, two SDK tests opt-in).
+- Both opt-in tests passed separately against W&B 0.31.2 using offline transport.
+  The sandbox prevented its local service from starting; the successful run used
+  the same tests outside the sandbox. No dashboard upload occurred.
+- Standard-library table export and NumPy/bootstrap regeneration succeeded.
+- Both MPC exporters agree on time, speedup, success and memory for all six methods.
+- Final comparison import dry run validated 28 unique runs from six source files.
+- The original saved-result auditor passed, and the comparison figure and offline
+  demo regenerated without changing their tracked contents.
+- Python compilation, documentation file links and demo JavaScript checks passed.
+  The demo check uses a DOM stub, not a browser visual test.
+- The public dashboard's full and hybrid runs were checked against saved metrics;
+  both are finished historical imports by Rebecca Yu.
+
+No fresh GPU benchmark or simulator execution was performed. Missing historical
+model assets, final team documents and portal access are recorded in the
+[submission checklist](submission_checklist.md). The local PPTX remains an earlier
+handoff; the newer shared presentation has not been overwritten.
+
+---
+
+# December 16 preparation record
 
 Prepared on 2026-12-16 on branch `ethan/final-integration`, from
 `WT-MM/hpml-wm-planning` main at `783f072b708eeea2689341947d03e3f61950ea42`.

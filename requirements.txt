@@ -1,24 +1,26 @@
-# Runtime for DINO-WM PushT planning on Python 3.12 / RTX 5090. The exact resolved set is in results/env_freeze.txt.
-torch
-torchvision
+# DINO-WM PushT on Python 3.12.15 / RTX 5090. Pins from results/env_freeze.txt.
+# The measured torch build was 2.15.0+cu132 (CUDA 13.2).
+torch==2.15.0
+torchvision==0.29.2
 numpy==1.26.4
-einops
+einops==0.8.2
 hydra-core==1.3.2
 omegaconf==2.3.0
-hydra-submitit-launcher
-submitit
+hydra-submitit-launcher==1.2.0
+submitit==1.5.4
 -r requirements-wandb.txt
 gym==0.23.1
-pygame
+pygame==2.6.1
 pymunk==6.8.0
-shapely
+shapely==2.2.0
 opencv-python-headless==4.10.0.84
 scikit-image==0.24.0
-matplotlib
+matplotlib==3.11.2
 decord==0.6.0
-imageio
-imageio-ffmpeg
-psutil
-cloudpickle
-pillow
+imageio==2.38.2
+imageio-ffmpeg==0.8.1
+psutil==7.2.2
+cloudpickle==3.1.3
+pillow==13.0.0
+# Used to load the released checkpoint. Its version is absent from the recorded freeze.
 accelerate

@@ -7,6 +7,7 @@ From the repository root, activate a Python 3.12 environment with
 
 ```bash
 python -m unittest discover -s tests -v
+python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
 python bench/final_results.py --out-dir docs/generated --plot
 python tools/build_results_demo.py
 ```
@@ -19,7 +20,9 @@ The optional W&B SDK test additionally needs the exact SDK in
 ## Fresh NVIDIA GPU evaluation
 
 Use the historical environment in `results/env_freeze.txt` as the version reference.
-`requirements.txt` lists runtime dependencies but contains unpinned packages.
+`requirements.txt` pins recorded package versions where available. Install the
+matching CUDA build explicitly; the historical `accelerate` version is unknown.
+For the earlier systems runs, see [systems_benchmarks.md](systems_benchmarks.md).
 The local Mac requirements are deliberately separate.
 
 Set two separate paths (avoid embedding machine-specific paths in committed code):
