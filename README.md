@@ -31,7 +31,7 @@ end-to-end speedup claim. The original 16-task result is preserved in
 - [Reproduction instructions](docs/reproduction.md)
 - [Integration and validation record](docs/integration.md)
 - [Submission checklist](docs/submission_checklist.md) and [integration AI-use record](docs/ai_use_integration.md)
-- [Final presentation](docs/HPML_Final_Presentation_Team28.pptx) — 10-minute deck with target times and narration in the PowerPoint notes.
+- [Final presentation](docs/HPML_Final_Presentation_Team28.pptx) and [presentation guide](docs/presentation_guide.md) — 14 slides, with target times totaling 10:00 and narration in the PowerPoint notes.
 - [Offline results walkthrough](docs/results_demo.html) and [demo instructions](docs/demo.md)
 
 ![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
@@ -60,6 +60,7 @@ python -m pip install -r requirements-local.txt
 python -m unittest discover -s tests -v
 python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
 python bench/final_results.py --out-dir docs/generated --plot
+python tools/analyze_planning_work.py
 python tools/build_results_demo.py
 ```
 
@@ -69,6 +70,13 @@ checks seed order, task counts, finite values and timing totals, and writes the
 presentation data. It needs NumPy only unless `--plot` is requested. No model,
 checkpoint, GPU, W&B login or network is needed for that audit.
 The optional W&B SDK test is separate and skipped unless explicitly enabled.
+
+`analyze_planning_work.py` reproduces the presentation's candidate-work chart:
+9,000 full-model evaluations per plan for full CEM versus 1,830 for hybrid
+(79.7% fewer). It checks 18 saved method/seed counters and seven tiny synthetic
+CPU planner cases, writing [the analysis JSON](docs/generated/planning_work.json).
+Counts include CEM references and exclude the final mean-plan diagnostic.
+The CPU cases check accounting, not GPU speed or PushT quality.
 
 ## Code map
 

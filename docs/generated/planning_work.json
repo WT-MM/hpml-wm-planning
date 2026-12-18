@@ -1,0 +1,116 @@
+{
+  "source": "results/mpc_final_3x200/specplan_eval.json",
+  "source_sha256": "24fa6b69fde6893303cdf7cfb4496b22ea7b9da2b8fe72ee35d424e9d9f61109",
+  "synthetic_cpu_checks": [
+    {
+      "method": "full",
+      "cem_candidate_evaluations": 9000,
+      "including_final_mean_check": 9001,
+      "passed": true
+    },
+    {
+      "method": "few150",
+      "cem_candidate_evaluations": 4500,
+      "including_final_mean_check": 4501,
+      "passed": true
+    },
+    {
+      "method": "online:k1000:m60",
+      "cem_candidate_evaluations": 2069,
+      "including_final_mean_check": 2070,
+      "passed": true
+    },
+    {
+      "method": "norefg:m60",
+      "cem_candidate_evaluations": 1800,
+      "including_final_mean_check": 1801,
+      "passed": true
+    },
+    {
+      "method": "refg:m60",
+      "cem_candidate_evaluations": 1830,
+      "including_final_mean_check": 1831,
+      "passed": true
+    },
+    {
+      "method": "hybrid:k1000:m60",
+      "cem_candidate_evaluations": 1830,
+      "including_final_mean_check": 1831,
+      "passed": true
+    },
+    {
+      "method": "hybrid:k1000:m90-45",
+      "cem_candidate_evaluations": 1830,
+      "including_final_mean_check": 1831,
+      "passed": true
+    }
+  ],
+  "recorded_result_counter_checks": 18,
+  "methods": [
+    {
+      "method": "full",
+      "planning_calls": 927,
+      "total_candidate_evaluations": 8343000,
+      "candidate_evaluations_per_call": 9000.0,
+      "mean_planning_call_s": 8.304321159563452,
+      "candidate_evaluations_per_second": 1083.7731136681036,
+      "episode_mean_s": 12.830176191525533,
+      "success_rate": 0.48833333333333334
+    },
+    {
+      "method": "few150",
+      "planning_calls": 942,
+      "total_candidate_evaluations": 4239000,
+      "candidate_evaluations_per_call": 4500.0,
+      "mean_planning_call_s": 4.18560159014886,
+      "candidate_evaluations_per_second": 1075.114270453046,
+      "episode_mean_s": 6.571394496533709,
+      "success_rate": 0.4666666666666667
+    },
+    {
+      "method": "online:k1000:m60",
+      "planning_calls": 961,
+      "total_candidate_evaluations": 1988309,
+      "candidate_evaluations_per_call": 2069.0,
+      "mean_planning_call_s": 1.8949589369911604,
+      "candidate_evaluations_per_second": 1091.8442397940212,
+      "episode_mean_s": 3.0350925640808417,
+      "success_rate": 0.415
+    },
+    {
+      "method": "norefg:m60",
+      "planning_calls": 998,
+      "total_candidate_evaluations": 1796400,
+      "candidate_evaluations_per_call": 1800.0,
+      "mean_planning_call_s": 1.6646330047325084,
+      "candidate_evaluations_per_second": 1081.3194228893976,
+      "episode_mean_s": 2.7688395645384056,
+      "success_rate": 0.3616666666666667
+    },
+    {
+      "method": "refg:m60",
+      "planning_calls": 965,
+      "total_candidate_evaluations": 1765950,
+      "candidate_evaluations_per_call": 1830.0,
+      "mean_planning_call_s": 1.6883586056366409,
+      "candidate_evaluations_per_second": 1083.8929560879335,
+      "episode_mean_s": 2.7154434240655974,
+      "success_rate": 0.4266666666666667
+    },
+    {
+      "method": "hybrid:k1000:m90-45",
+      "planning_calls": 951,
+      "total_candidate_evaluations": 1740330,
+      "candidate_evaluations_per_call": 1830.0,
+      "mean_planning_call_s": 1.6864571391426606,
+      "candidate_evaluations_per_second": 1085.115036442795,
+      "episode_mean_s": 2.673034565541117,
+      "success_rate": 0.44333333333333336
+    }
+  ],
+  "reduction_in_candidates_per_call_pct": 79.66666666666666,
+  "mean_call_speedup": 4.924122271963043,
+  "mean_episode_speedup": 4.79985420200814,
+  "claim_boundary": "New CPU accounting checks and analysis of recorded GPU results. No new GPU benchmark, simulator evaluation or trained checkpoint quality check.",
+  "counter_scope": "Full-model candidate evaluations inside CEM, including reference candidates. Excludes the final mean-plan diagnostic, observation encoding, draft scoring, and simulator steps."
+}

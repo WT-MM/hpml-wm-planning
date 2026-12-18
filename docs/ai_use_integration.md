@@ -27,3 +27,16 @@ complete team disclosure or a personal attestation from every member.
 The [course AI-use policy](https://drive.google.com/file/d/1-GrTpGPJcDd5aZICFkwtyo2hIcE-4rz0/view)
 requires disclosure of AI assistance. This session record must be combined with
 any earlier AI-use records before the team's final disclosure is complete.
+
+## December 18 presentation work
+
+OpenAI Codex assisted with the final PowerPoint and presentation guide, including
+the introductory planning diagram, narration, original report-figure placement
+and analysis of candidate-work counts. The workload analysis is reproducible with
+`tools/analyze_planning_work.py`; its output is
+`docs/generated/planning_work.json`. It uses the team's existing recorded results.
+
+All 14 rendered slides were reviewed. The local suite passed 57 tests, with two
+opt-in W&B SDK tests skipped. The workload analysis passed seven synthetic CPU
+planner cases and 18 saved method/seed counter checks. No new GPU benchmark,
+simulator evaluation or trained-checkpoint quality experiment was performed.

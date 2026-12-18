@@ -18,6 +18,13 @@ Harris's final presentation and README link were merged through PR #10.
 The final presentation is the [14-slide PowerPoint](HPML_Final_Presentation_Team28.pptx),
 with narration and target times totaling 10:00 in its embedded notes.
 
+The December 18 presentation refresh adds a plain-language planning diagram,
+metric definitions, original report figures and a chart of full-model candidate
+work. The [current presentation guide](presentation_guide.md) matches all 14
+slides. `python tools/analyze_planning_work.py` reproduces the candidate-work
+analysis from saved results and seven synthetic CPU planner cases. It does not
+run a new GPU experiment or change the evaluator or historical result files.
+
 The December 16 builder and [separate notes](speaker_notes.md) below reproduce
 the earlier 10-slide integration draft. They are retained for reference.
 
