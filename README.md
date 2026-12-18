@@ -17,22 +17,14 @@ planner takes **2.673 s mean episode planning time**, versus **12.830 s** for th
 compiled full planner: **4.80× speedup** (paired bootstrap 95% CI 4.73–4.87).
 Its success rate is **44.3% (266/600)** versus **48.8% (293/600)**, a **4.5 percentage-point decrease**.
 Peak allocated GPU memory is **2.70 GiB**, versus **8.83 GiB**.
-These measurements show a speed/quality tradeoff, not unchanged task success.
 
-The original systems-only benchmark and the final learned-planner evaluation use
-**different tasks and protocols**. Do not turn their latency ratio into a paired
-end-to-end speedup claim. The original 16-task result is preserved in
-[the midpoint summary](results/mid2_all/summary.md).
-
-- [All six experiment panels](docs/final_tables/summary.md) and [systems benchmarks](docs/systems_benchmarks.md)
-- [Experiment tracking and upload instructions](docs/experiment_tracking.md)
-- [Final results and limitations](docs/final_results.md)
-- [Audited full results table](docs/generated/table.md) and [CSV](docs/generated/metrics.csv)
-- [Reproduction instructions](docs/reproduction.md)
-- [Integration and validation record](docs/integration.md)
-- [Submission checklist](docs/submission_checklist.md) and [integration AI-use record](docs/ai_use_integration.md)
-- [Local final presentation](docs/HPML_Final_Presentation_Team28.pptx) and [speaker notes](docs/speaker_notes.md)
-- [Offline results walkthrough](docs/results_demo.html) and [demo instructions](docs/demo.md)
+[Raw MPC measurements](results/mpc_final_3x200/specplan_eval.json) ·
+[Open-loop benchmark data](results/mid2_all/results.json) ·
+[Comparison tables](docs/final_tables/summary.md) ·
+[Reproduction instructions](docs/reproduction.md) ·
+[Experiment tracking](docs/experiment_tracking.md) ·
+[Integration and validation record](docs/integration.md) ·
+[Submission checklist](docs/submission_checklist.md)
 
 ![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
 
@@ -60,7 +52,6 @@ python -m pip install -r requirements-local.txt
 python -m unittest discover -s tests -v
 python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
 python bench/final_results.py --out-dir docs/generated --plot
-python tools/build_results_demo.py
 ```
 
 `summarize_final.py` exports six experiment panels to five CSVs, keeping each
@@ -119,6 +110,19 @@ is public and includes all six final MPC methods. The full and hybrid runs were
 verified as finished with `import/complete=true`; see the
 [dashboard verification](docs/experiment_tracking.md#dashboard-status).
 Import timestamps are not experiment execution timestamps.
+
+## AI use disclosure (partial)
+
+OpenAI Codex helped integrate branches, check saved results, prepare documentation
+and package the code. It also drafted README text about performance and task
+quality. This revision removes the interpretive passages. The team still needs
+to provide its own analysis.
+
+Checks included running the tests, comparing exported tables and checking the
+saved metrics against the dashboard. Packaging did not include a new GPU run.
+
+The [AI-use record](docs/ai_use_integration.md) covers the packaging session.
+The full team disclosure and conversation links are pending.
 
 ## Credits
 
