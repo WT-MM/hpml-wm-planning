@@ -6,3 +6,6 @@ results/cpudry*/
 wandb/
 .venv/
 .env
+.build/
+.mplconfig/
+artifacts/

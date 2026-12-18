@@ -1,116 +1,128 @@
 # Accelerating World-Model Planning with Reference-Conditioned Rollouts
 
-COMS 6998 High Performance Machine Learning, Fall 2026, Project Team 28
-(Huaiyu Chen, Wesley Maa, Ethan Yang, Rebecca Yu).
+COMS 6998 High Performance Machine Learning, Fall 2026, Team 28:
+Huaiyu (Harris) Chen, Wesley Maa, Ethan Yang, Rebecca Yu.
 
-This repo holds the planning benchmark for the project: the official DINO-WM world model and CEM planner on PushT,
-timed and profiled, plus the planner optimizations we compare against it.
+We benchmark DINO-WM planning on PushT, optimize its rollout computation, and
+compare reference-conditioned draft-and-verify planning against an optimized full model.
+This integration brings together the implementation merged in PR #7, the final
+validation and presentation work in PR #6, and Rebecca Yu's tracking and table
+exports from PR #8. Historical experiment artifacts
+remain unchanged. The local validation checks code and saved results, not a new GPU run.
 
-## What is measured
+## Final result
 
-One *plan* is one task: 30 CEM iterations x 300 candidate action sequences x horizon 5 (frameskip 5), top-30 elites,
-objective = feature MSE to the goal frame at the last step. These are the CEM settings of the official
-`conf/plan_pusht.yaml`. The plan is executed open loop in the PushT simulator and scored with the official success test.
-Simulator evaluation and early stopping inside the CEM loop are off, so latency is planning only.
+On the saved **3 seeds × 200 sampled tasks** closed-loop evaluation, the hybrid
+planner takes **2.673 s mean episode planning time**, versus **12.830 s** for the
+compiled full planner: **4.80× speedup** (paired bootstrap 95% CI 4.73–4.87).
+Its success rate is **44.3% (266/600)** versus **48.8% (293/600)**, a **4.5 percentage-point decrease**.
+Peak allocated GPU memory is **2.70 GiB**, versus **8.83 GiB**.
+These measurements show a speed/quality tradeoff, not unchanged task success.
 
-| variant | what changes |
-|---|---|
-| `official` | DINO-WM as released (commit `0a9492f`), unmodified |
-| `cache` | start frame encoded once per plan instead of once per candidate per iteration |
-| `cache_sdpa` | `cache` + predictor attention through `F.scaled_dot_product_attention` (same frame-causal mask) |
-| `cache_sdpa_fp16` | `cache_sdpa` + fp16 autocast inside the rollout |
+The original systems-only benchmark and the final learned-planner evaluation use
+**different tasks and protocols**. Do not turn their latency ratio into a paired
+end-to-end speedup claim. The original 16-task result is preserved in
+[the midpoint summary](results/mid2_all/summary.md).
 
-Every variant plans the same tasks with the same candidate noise, on the same GPU, in one process.
-`bench/planbench.py` applies the variants by patching at run time; the DINO-WM source is never edited.
+- [All six experiment panels](docs/final_tables/summary.md) and [systems benchmarks](docs/systems_benchmarks.md)
+- [Experiment tracking and upload instructions](docs/experiment_tracking.md)
+- [Final results and limitations](docs/final_results.md)
+- [Audited full results table](docs/generated/table.md) and [CSV](docs/generated/metrics.csv)
+- [Reproduction instructions](docs/reproduction.md)
+- [Integration and validation record](docs/integration.md)
+- [Submission checklist](docs/submission_checklist.md) and [integration AI-use record](docs/ai_use_integration.md)
+- [Local final presentation](docs/HPML_Final_Presentation_Team28.pptx) and [speaker notes](docs/speaker_notes.md)
+- [Offline results walkthrough](docs/results_demo.html) and [demo instructions](docs/demo.md)
 
-## Results
+![Mean episode planning time, task success and peak allocated GPU memory](docs/generated/comparison.png)
 
-One RTX 5090, 16 paired tasks, 300 candidates per batch, warm-up 1 plan, seed 99 (`results/mid2_all/`, fp32 unless named):
+## Quickstart with recorded results
 
-| variant | median plan (s) | peak GPU memory (MiB) | speedup vs official [95% CI] | success |
-|---|---|---|---|---|
-| `official` | 71.36 | 18508 | 1.00x | 16/16 |
-| `cache` | 68.27 | 18599 | 1.05x [1.05, 1.05] | 16/16 |
-| `cache_sdpa` | 39.99 | 5217 | 1.78x [1.78, 1.78] | 16/16 |
-| `cache_sdpa_tf32` | 27.72 | 5217 | 2.57x [2.57, 2.57] | 16/16 |
-| `cache_sdpa_fp16` | 14.28 | 3740 | 5.00x [5.00, 5.00] | 16/16 |
-| `fp16_compile` | 13.50 | 3704 | 5.28x [5.28, 5.29] | 16/16 |
-| `fp16_reuse` | 10.09 | 9402 | 7.07x [7.07, 7.08] | 15/16 |
-| `fp16_reuse_compile` | 9.32 | 8910 | 7.66x [7.66, 7.66] | 16/16 |
-
-`cache_sdpa_tf32` adds TF32 matmul, `*_compile` adds `torch.compile`, and `*_reuse` caches earlier frames' keys and values
-across rollout steps (exact in fp32: zero difference from the plain computation). The two compile rows come from a second
-process on the same card (`results/mid2c_seed99/`, merged with `bench/merge_runs.py`); `cache_sdpa_fp16`, run in both,
-measured 14.28 s and 14.29 s. `fp16_reuse` fails one borderline task. Last night's first run is in `results/mid_seed99/`.
-
-The predictor rollout is 95.5% of an official plan and its cost is linear in the number of candidates.
-Full tables (phase split, profiler kernels, rollout cost vs candidates, equivalence checks):
-`results/mid2_all/summary.md`. The mid-point report is `docs/HPML_Midpoint_Report_Team28.pptx` (the course template, filled);
-`docs/midpoint_report_text.md` is its text, exported from the deck.
-
-![Median time per plan, speedup, peak memory and tasks solved for each variant](results/mid2_all/summary.png)
-
-![Where the released code spends a plan, and rollout cost against candidates per call](results/mid2_all/scaling.png)
-
-Each run folder under `results/` holds `results.json`, `summary.md`, figures, profiler tables and rollout images.
-The runs are also on Weights & Biases: https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning (see
-"Track results with Weights & Biases" below).
-
-`bench/draftscan.py` is a separate exploration (draft-and-verify scoring of CEM candidates), not part of these tables;
-its first results are in `results/draft1/summary.md`.
-
-## Reproduce
-
-Needs an NVIDIA GPU, Python 3.12, and the packages in `requirements.txt` (exact versions used: `results/env_freeze.txt`).
-
-1. Clone DINO-WM at `0a9492fa12044b852ae9e001cc74604b79c8bb0c`; download `checkpoints/outputs.zip` and
-   `datasets/pusht_noise.zip` from the DINO-WM OSF page (https://osf.io/bmw48/) and unzip them.
-2. Lay them out under one folder `$HPML_W`: `dino_wm/`, `ckpt/outputs/pusht/`, `data/pusht_noise/`.
-3. Run from inside `dino_wm/`:
+From the repository root, Python 3.9+ can validate the recorded results and export
+all comparison tables using only the standard library:
 
 ```bash
-HPML_W=/path/to/folder DATASET_DIR=$HPML_W/data TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 SDL_VIDEODRIVER=dummy \
-  python /path/to/bench/planbench.py --out runs/mid_seed99 --n-tasks 16 --phase-tasks 2 --profile --scaling
-python bench/summarize.py runs/mid_seed99/results.json
+python3 -S bench/summarize_final.py --output-dir /tmp/hpml-tables
 ```
 
-`planbench.py` starts with a self-check that the optimized rollouts match the official rollout on the same inputs.
-`--device cpu --n-tasks 2 --num-samples 8 --opt-steps 2` is a quick functional dry run.
+This retains recorded confidence intervals. The NumPy command below also
+recalculates and checks the bootstrap intervals. Neither command runs a new
+experiment.
 
-## Track results with Weights & Biases
+## Run local checks on a Mac
 
-`bench/import_wandb.py` uploads saved `results.json` files to W&B without loading the model or a GPU. Each variant
-becomes one run holding the recorded summary metrics, per-task and per-K series for charts, the task / scaling /
-profiler tables, and the source JSON as an artifact. Nothing is re-measured; the only derived number is
-`derived/speedup_vs_official`.
-
-Preview what would be uploaded (standard library only, no login):
+Use Python 3.12. The local requirements deliberately omit the Linux/CUDA simulator stack.
 
 ```bash
-python bench/import_wandb.py --results results/mid2_all --dry-run
-```
-
-Upload (`wandb login` first, or set `WANDB_API_KEY`; the default project is `hpml-wm-planning`):
-
-```bash
-python -m pip install -r requirements-wandb.txt
-python bench/import_wandb.py --results results/mid2_all --entity YOUR_USER_OR_TEAM
-```
-
-- Runs are named `historical-<folder>-<variant>` and tagged `historical`. W&B's timestamps belong to the import, and
-  automatic machine capture is off; the benchmark's own hardware and settings are in the run config under `benchmark`.
-- Run IDs are hashes of the result file's content and the variant name, so importing the same file again skips finished
-  runs instead of duplicating them. Import serially per project.
-- Memory fields are named `*_mb` but hold MiB (`bytes / 2**20`).
-- Inputs are validated before any upload; scaling-only files from `--skip-plans` are not supported.
-
-Tests need no W&B or login. With `requirements-wandb.txt` installed, `HPML_WANDB_SDK_TEST=1` also runs the real SDK
-offline:
-
-```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-local.txt
 python -m unittest discover -s tests -v
+python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
+python bench/final_results.py --out-dir docs/generated --plot
+python tools/build_results_demo.py
 ```
+
+`summarize_final.py` exports six experiment panels to five CSVs, keeping each
+protocol and baseline separate. `final_results.py` recomputes every stored summary metric from the raw arrays,
+checks seed order, task counts, finite values and timing totals, and writes the
+presentation data. It needs NumPy only unless `--plot` is requested. No model,
+checkpoint, GPU, W&B login or network is needed for that audit.
+The optional W&B SDK test is separate and skipped unless explicitly enabled.
+
+## Code map
+
+| Files | Purpose |
+|---|---|
+| `bench/planbench.py` | Official baseline, cached encodings, SDPA, precision, compilation and KV reuse variants |
+| `bench/multigpu_bench.py` | Candidate splitting across GPUs |
+| `bench/probe_phase0.py`, `probe_math.py` | Numerical diagnostics, low-rank probes and zero-training controls |
+| `bench/mpceval.py`, `mpc_utils.py` | Simulator stepping, episode splits and aggregation |
+| `bench/collect_cem_data.py`, `train_refg.py` | Training-data collection and learned draft training |
+| `bench/specplan_models.py`, `specplan_eval.py` | Reference G, no-reference baseline, online ridge and hybrid evaluation |
+| `bench/import_wandb.py`, `wandb_results.py` | Validate five result formats and import recorded experiments into W&B |
+| `bench/summarize_final.py` | Export systems, GPU scaling, speculative planning and MPC comparison tables |
+| `bench/final_results.py` | Saved-result audit and final tables/plot |
+
+`probe_phase0` and `specplan_eval` now share the `UnmaskedReusePredict`
+implementation from `planbench`, with CPU numerical regression coverage.
+
+## GPU reproduction
+
+Fresh planning runs require an NVIDIA GPU, the pinned DINO-WM source, PushT data,
+the released world-model checkpoint, and the team's trained draft checkpoints.
+The trained draft weights and training shards are **not included in this repository**.
+See [reproduction.md](docs/reproduction.md) for the exact saved final configuration,
+asset checklist, a smoke run and the full evaluation command.
+
+The recorded GPU environment is in `results/env_freeze.txt`. `requirements.txt`
+pins the recorded package versions where available; install the matching CUDA
+build separately. The historical `accelerate` version was not recorded. Use
+`requirements-local.txt` for Mac checks.
+
+## Experiment tracking
+
+The importer supports PlanBench, SpecPlan/MPC, multi-GPU, phase-zero diagnostics,
+and draft-scan results. Validate the six final comparison inputs without an SDK,
+credentials, network access, or GPU:
+
+```bash
+python -S bench/import_wandb.py --dry-run --results \
+  results/mid2_all results/mpc_final_3x200 results/spec_v2_compiled32 \
+  results/sys_2gpu_eager results/sys_2gpu_compile results/sys_unmasked_seed99
+```
+
+See [tracking instructions](docs/experiment_tracking.md) for supported schemas,
+units, duplicate detection, SDK tests, and upload commands. The
+[team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning)
+is public and includes all six final MPC methods. The full and hybrid runs were
+verified as finished with `import/complete=true`; see the
+[dashboard verification](docs/experiment_tracking.md#dashboard-status).
+Import timestamps are not experiment execution timestamps.
 
 ## Credits
 
-World model, planner, simulator and checkpoint: DINO-WM, Zhou et al. 2024 (https://github.com/gaoyuezhou/dino_wm, MIT).
+World model, simulator and released checkpoint: [DINO-WM](https://github.com/gaoyuezhou/dino_wm),
+Zhou et al. (2024), MIT license, pinned commit `0a9492fa12044b852ae9e001cc74604b79c8bb0c`.
+Original branch authorship is retained in Git history. The midpoint deck's role labels
+are planning assignments, not an independent record of individual contributions.

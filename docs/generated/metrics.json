@@ -1,0 +1,217 @@
+{
+  "source": "results/mpc_final_3x200/specplan_eval.json",
+  "source_sha256": "24fa6b69fde6893303cdf7cfb4496b22ea7b9da2b8fe72ee35d424e9d9f61109",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "args": {
+    "out": "$HPML_W/runs/mpc_final_3x200",
+    "methods": "full,few150,online:k1000:m60,norefg:m60,refg:m60,hybrid:k1000:m90-45",
+    "refg_ckpt": "$HPML_W/runs/train_refg_v2_mse/best.pt",
+    "norefg_ckpt": "$HPML_W/runs/train_norefg_v2_mse/best.pt",
+    "base_variant": "fp16_reuse_compile",
+    "unmasked": true,
+    "task_source": "val+heldout",
+    "heldout_n": 500,
+    "seeds": "99,100,101",
+    "n_tasks": 200,
+    "goal_H": 10,
+    "horizon": 5,
+    "n_taken": 5,
+    "mpc_steps": 2,
+    "warm_start": true,
+    "early_stop": true,
+    "num_samples": 300,
+    "topk": 30,
+    "opt_steps": 30,
+    "warmup": 1,
+    "ridge_hist": 2,
+    "ridge_lam": 0.01,
+    "model_name": "pusht",
+    "model_epoch": "latest",
+    "device": "cuda:0",
+    "eval_mode": false
+  },
+  "summary": {
+    "full": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 16.15966610959731,
+      "episode_mean_s": 12.830176191525533,
+      "episode_p95_s": 17.347636111243627,
+      "step_median_s": 8.123098781332374,
+      "step_p95_s": 9.044232640601694,
+      "candidates_per_s": 1083.7731136681036,
+      "peak_mem_alloc_mb": 9039.8271484375,
+      "speedup_vs_base": 1.0,
+      "speedup_ci95": [
+        1.0,
+        1.0
+      ],
+      "success_rate": 0.48833333333333334,
+      "success_rate_seed_std": 0.02516611478423583,
+      "mean_final_state_dist": 57.26145402709643
+    },
+    "few150": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 7.994109191466123,
+      "episode_mean_s": 6.571394496533709,
+      "episode_p95_s": 8.455941671947947,
+      "step_median_s": 4.003805752610788,
+      "step_p95_s": 4.362582352012394,
+      "candidates_per_s": 1075.114270453046,
+      "peak_mem_alloc_mb": 4640.3232421875,
+      "speedup_vs_base": 1.9524282400475603,
+      "speedup_ci95": [
+        1.8645003442114734,
+        2.0237959736589133
+      ],
+      "success_rate": 0.4666666666666667,
+      "success_rate_seed_std": 0.02020725942163689,
+      "mean_final_state_dist": 61.931669530073805
+    },
+    "online:k1000:m60": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 3.71908796322532,
+      "episode_mean_s": 3.0350925640808417,
+      "episode_p95_s": 3.840380918607116,
+      "step_median_s": 1.8631600150838494,
+      "step_p95_s": 1.9391010156832635,
+      "candidates_per_s": 1091.8442397940212,
+      "peak_mem_alloc_mb": 8410.11669921875,
+      "speedup_vs_base": 4.227276737245432,
+      "speedup_ci95": [
+        4.155407766700522,
+        4.299980565619544
+      ],
+      "success_rate": 0.415,
+      "success_rate_seed_std": 0.017320508075688756,
+      "mean_final_state_dist": 63.831959102153775
+    },
+    "norefg:m60": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 3.130882248049602,
+      "episode_mean_s": 2.7688395645384056,
+      "episode_p95_s": 3.2220880820648743,
+      "step_median_s": 1.567666296614334,
+      "step_p95_s": 1.62111411485821,
+      "candidates_per_s": 1081.3194228893976,
+      "peak_mem_alloc_mb": 1916.9228515625,
+      "speedup_vs_base": 4.633773785901696,
+      "speedup_ci95": [
+        4.351091555104844,
+        4.881039526868917
+      ],
+      "success_rate": 0.3616666666666667,
+      "success_rate_seed_std": 0.05686240703077326,
+      "mean_final_state_dist": 68.40578560233116
+    },
+    "refg:m60": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 3.294127983506769,
+      "episode_mean_s": 2.7154434240655974,
+      "episode_p95_s": 3.4581928237574173,
+      "step_median_s": 1.6570951626636088,
+      "step_p95_s": 1.7586229929700494,
+      "candidates_per_s": 1083.8929560879335,
+      "peak_mem_alloc_mb": 1919.52099609375,
+      "speedup_vs_base": 4.724891735109703,
+      "speedup_ci95": [
+        4.642186779471339,
+        4.806740108534916
+      ],
+      "success_rate": 0.4266666666666667,
+      "success_rate_seed_std": 0.010408329997330672,
+      "mean_final_state_dist": 63.545874886512756
+    },
+    "hybrid:k1000:m90-45": {
+      "n_seeds": 3,
+      "n_tasks_total": 600,
+      "episode_median_s": 3.3025352300610393,
+      "episode_mean_s": 2.673034565541117,
+      "episode_p95_s": 3.5389390761032695,
+      "step_median_s": 1.6620028759352863,
+      "step_p95_s": 1.8043757069390267,
+      "candidates_per_s": 1085.115036442795,
+      "peak_mem_alloc_mb": 2762.33544921875,
+      "speedup_vs_base": 4.79985420200814,
+      "speedup_ci95": [
+        4.726645890258605,
+        4.870785315715118
+      ],
+      "success_rate": 0.44333333333333336,
+      "success_rate_seed_std": 0.01527525231651948,
+      "mean_final_state_dist": 60.37797448476156
+    }
+  },
+  "details": {
+    "full": {
+      "success_count": 293,
+      "success_delta_pp": 0.0,
+      "wins_vs_full": 0,
+      "losses_vs_full": 0,
+      "seed_success_counts": [
+        97,
+        103,
+        93
+      ]
+    },
+    "few150": {
+      "success_count": 280,
+      "success_delta_pp": -2.166666666666667,
+      "wins_vs_full": 17,
+      "losses_vs_full": 30,
+      "seed_success_counts": [
+        94,
+        97,
+        89
+      ]
+    },
+    "online:k1000:m60": {
+      "success_count": 249,
+      "success_delta_pp": -7.333333333333336,
+      "wins_vs_full": 13,
+      "losses_vs_full": 57,
+      "seed_success_counts": [
+        85,
+        85,
+        79
+      ]
+    },
+    "norefg:m60": {
+      "success_count": 217,
+      "success_delta_pp": -12.666666666666664,
+      "wins_vs_full": 9,
+      "losses_vs_full": 85,
+      "seed_success_counts": [
+        85,
+        69,
+        63
+      ]
+    },
+    "refg:m60": {
+      "success_count": 256,
+      "success_delta_pp": -6.166666666666664,
+      "wins_vs_full": 13,
+      "losses_vs_full": 50,
+      "seed_success_counts": [
+        86,
+        83,
+        87
+      ]
+    },
+    "hybrid:k1000:m90-45": {
+      "success_count": 266,
+      "success_delta_pp": -4.499999999999998,
+      "wins_vs_full": 17,
+      "losses_vs_full": 44,
+      "seed_success_counts": [
+        92,
+        88,
+        86
+      ]
+    }
+  }
+}
