@@ -21,7 +21,9 @@ The optional W&B SDK test additionally needs the exact SDK in
 
 Use the historical environment in `results/env_freeze.txt` as the version reference.
 `requirements.txt` pins recorded package versions where available. Install the
-matching CUDA build explicitly; the historical `accelerate` version is unknown.
+matching CUDA build explicitly. The historical `accelerate` version is unknown;
+the requirements file uses the upstream compatibility pin, `accelerate==0.26.1`,
+which is not a verified historical-environment version.
 For the earlier systems runs, see [systems_benchmarks.md](systems_benchmarks.md).
 The local Mac requirements are deliberately separate.
 

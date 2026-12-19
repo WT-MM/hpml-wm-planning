@@ -16,6 +16,65 @@ except ImportError:
 
 @unittest.skipIf(torch is None, "install requirements-local.txt for PyTorch integration checks")
 class IntegratedTorchTests(unittest.TestCase):
+    def test_variant_reuse_is_bound_to_each_world_model(self):
+        with patch.dict(os.environ, {"HPML_W": "/unused-by-this-synthetic-test"}):
+            import planbench as pb
+
+        class TinyAttention(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.heads = 2
+                self.norm = nn.LayerNorm(8)
+                self.to_qkv = nn.Linear(8, 24, bias=False)
+                self.to_out = nn.Linear(8, 8)
+                self.dropout = nn.Dropout(0)
+                frames = torch.arange(12) // 4
+                self.register_buffer("bias", (frames[:, None] >= frames[None, :])[None, None])
+
+        def make_world_model(seed):
+            torch.manual_seed(seed)
+            wm = nn.Module()
+            wm.predictor = nn.Module()
+            wm.predictor.pos_embedding = nn.Parameter(torch.randn(1, 12, 8))
+            wm.predictor.dropout = nn.Dropout(0)
+            transformer = wm.predictor.transformer = nn.Module()
+            transformer.layers = nn.ModuleList([
+                nn.ModuleList([TinyAttention(), nn.Sequential(nn.LayerNorm(8), nn.Linear(8, 8), nn.GELU())])
+                for _ in range(2)
+            ])
+            transformer.norm = nn.LayerNorm(8)
+            return wm.eval()
+
+        # Exercise the real Variant context manager without requiring the external DINO-WM package.
+        models_module, vit_module = types.ModuleType("models"), types.ModuleType("models.vit")
+        models_module.vit = vit_module
+        vit_module.Attention = TinyAttention
+        first, second = make_world_model(41), make_world_model(42)
+        frames = torch.randn(2, 3, 4, 8)
+        expected = [pb.ReusePredict(wm)(frames) for wm in (first, second)]
+        self.assertFalse(torch.allclose(expected[0], expected[1]))
+
+        with patch.dict(sys.modules, {"models": models_module, "models.vit": vit_module}), \
+                patch.object(pb.Variant, "_reuse", type(pb.Variant._reuse)()), \
+                patch.object(torch, "compile", side_effect=lambda fn, **kwargs: fn) as compile_fn:
+            for variant in ("cache_sdpa_reuse", "cache_sdpa_unmasked_reuse", "fp16_reuse_compile"):
+                with self.subTest(variant=variant):
+                    with pb.Variant(first, variant):
+                        first_cached = first.predict
+                        first.predict.reset()
+                        torch.testing.assert_close(first.predict(frames), expected[0])
+                    with pb.Variant(second, variant):
+                        self.assertIsNot(second.predict, first_cached)
+                        self.assertIs(second.predict.pred, second.predictor)
+                        second.predict.reset()
+                        torch.testing.assert_close(second.predict(frames), expected[1])
+                    with pb.Variant(first, variant):
+                        self.assertIs(first.predict, first_cached)
+                        first.predict.reset()
+                        torch.testing.assert_close(first.predict(frames), expected[0])
+            # Each model compiles its grow and slide functions once, including after re-entry.
+            self.assertEqual(compile_fn.call_count, 4)
+
     def test_unmasked_factory_and_masked_reference_agree(self):
         with patch.dict(os.environ, {"HPML_W": "/unused-by-this-synthetic-test"}):
             import planbench as pb

@@ -61,6 +61,8 @@ See [the first scan](../results/draft1/summary.md).
 1. Use Linux, an NVIDIA GPU and Python 3.12. The systems run recorded Python 3.12.15, PyTorch 2.15.0+cu132
    and CUDA 13.2. Install the matching CUDA build and run `python3 -m pip install -r requirements.txt`.
    The [environment snapshot](../results/env_freeze.txt) does not record the version of `accelerate` used for checkpoint loading.
+   The requirements file uses the upstream compatibility pin, `accelerate==0.26.1`,
+   rather than a verified historical version.
 2. Set `HPML_W` to an absolute working directory outside this checkout. Clone
    [DINO-WM](https://github.com/gaoyuezhou/dino_wm) into `$HPML_W/dino_wm` at
    `0a9492fa12044b852ae9e001cc74604b79c8bb0c`. Extract `checkpoints/outputs.zip` and

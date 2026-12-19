@@ -1,4 +1,9 @@
-# Presentation guide
+# Earlier 14-slide presentation guide
+
+This guide and [its PowerPoint](HPML_Final_Presentation_Team28.pptx) describe an
+earlier version. The submitted presentation is the
+[23-slide PDF](../deliverables/Team28_HPML_Final_Presentation.pdf). The slide
+numbers, narration and target times below apply only to the earlier deck.
 
 The deck has 14 slides in presentation order. Target times total **10:00**, including handoffs. Narration and source references are also embedded in the PowerPoint notes.
 

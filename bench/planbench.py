@@ -17,7 +17,7 @@ which are applied by patching at run time so every variant plans the same tasks 
 
 One plan = one task: opt_steps CEM iterations x num_samples candidate action sequences x horizon steps.
 """
-import argparse, json, os, random, subprocess, sys, time, types
+import argparse, json, os, random, subprocess, sys, time, types, weakref
 from pathlib import Path
 
 import numpy as np
@@ -170,7 +170,8 @@ class UnmaskedReusePredict(ReusePredict):
 
 class Variant:
     """Context manager that applies a variant to the world model for the duration of a plan."""
-    _reuse = {}  # (compile, unmasked) -> ReusePredict, kept so compiled code is reused across Variant instances
+    # Reuse compiled functions for the same model, without retaining discarded world models.
+    _reuse = weakref.WeakKeyDictionary()  # wm -> {(compile, unmasked): ReusePredict}
 
     def __init__(self, wm, name):
         self.wm, self.o = wm, {**OPTS, **VARIANTS[name]}
@@ -192,10 +193,11 @@ class Variant:
         if self.o["reuse"]:
             assert self.cache and self.sdpa, "reuse builds on cache + sdpa"
             key = (self.o["compile"], self.o["unmasked"])
-            if key not in Variant._reuse:
+            model_reuse = Variant._reuse.setdefault(self.wm, {})
+            if key not in model_reuse:
                 cls = UnmaskedReusePredict if self.o["unmasked"] else ReusePredict
-                Variant._reuse[key] = cls(self.wm, self.o["compile"])
-            self.wm.predict = Variant._reuse[key]; before = self.wm.predict.reset  # instance attribute shadows the method
+                model_reuse[key] = cls(self.wm, self.o["compile"])
+            self.wm.predict = model_reuse[key]; before = self.wm.predict.reset  # instance attribute shadows the method
         elif self.o["compile"]:
             self._pred = self.wm.predictor
             if not hasattr(self._pred, "_compiled"):

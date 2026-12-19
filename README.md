@@ -33,6 +33,11 @@
 
 The report and presentation in `deliverables/` are the same files uploaded to CourseWorks.
 
+The [14-slide PowerPoint](docs/HPML_Final_Presentation_Team28.pptx) and its
+[presentation guide](docs/presentation_guide.md) are earlier versions retained
+for reference. Their narration and 10-minute timing plan do not describe the
+submitted 23-slide presentation PDF.
+
 ## 1. Problem Statement
 
 We investigate how to reduce planning latency in DINO-WM while maintaining task
@@ -132,7 +137,7 @@ Memory is peak PyTorch allocation, not total device usage.
 ├── requirements-wandb.txt     # pinned experiment-tracking SDK
 ├── bench/                     # planning, training, profiling, evaluation and result exporters
 ├── tests/                     # numerical, aggregation and importer checks
-├── tools/                     # workload analysis, offline demo and earlier slide builder
+├── tools/                     # workload analysis and offline results-demo builder
 ├── results/                   # historical JSON, logs, profiler output and environment snapshot
 └── docs/                      # reproduction guides, tables, figures, PowerPoint and presentation guide
 ```
@@ -179,7 +184,9 @@ python -m pip install -r requirements-local.txt
 Fresh GPU experiments require Linux, an NVIDIA CUDA GPU and the recorded software
 stack in Section 2. Install the matching CUDA PyTorch build and `requirements.txt`
 using the [GPU setup guide](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks).
-The historical `accelerate` version was not recorded. No minimum GPU capacity
+The historical `accelerate` version was not recorded; the requirements file uses
+the upstream compatibility pin, `accelerate==0.26.1`, rather than a verified
+historical version. No minimum GPU capacity
 has been validated independently of the measured RTX 5090 setup.
 
 ### 6.2 Data
@@ -317,7 +324,7 @@ across candidates, compared with a baseline objective range of 1.37.
 | Tool | What we used it for | Files or sections affected | How we checked the result |
 | --- | --- | --- | --- |
 | Claude (Anthropic) | Technical clarification, implementation assistance, exploratory speculative planning, debugging, numerical validation, experiment tracking, visualization, and documentation | Benchmark scripts (bench/planbench.py, bench/draftscan.py, bench/summarize.py, bench/import_wandb.py), tests, README | GPU benchmark measurements, numerical agreement checks, simulator evaluations, and automated tests |
-| OpenAI Codex | Code review, implementation assistance, debugging, W&B integration, and reproducibility documentation | Benchmark and experiment-processing scripts (bench/import_wandb.py, bench/wandb_results.py, bench/summarize_final.py), tests, and README | Automated tests, dry-run validation, and comparison against recorded experimental results |
+| OpenAI Codex | Code review, implementation assistance, debugging, W&B integration, planning-work analysis, presentation preparation, and reproducibility documentation | Benchmark and experiment-processing scripts (bench/import_wandb.py, bench/wandb_results.py, bench/summarize_final.py), tools/analyze_planning_work.py, presentation materials, tests, and README | Automated tests, dry-run validation, comparison against recorded experimental results, and review of presentation claims |
 | ChatGPT | Literature research assistance, technical clarification, figure preparation, and numerical consistency checks | Final report, bibliography, and figures | Cross-checked citations against original publications and measurements against experimental logs and source code |
 
 We independently interpreted the profiling results and developed the reasoning/experimental conclusions. We take responsibility for the submitted code, methods, results, analysis, and conclusions. We reviewed and verified all AI-assisted contributions.
