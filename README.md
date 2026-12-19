@@ -149,6 +149,19 @@ The result JSON files store experiment settings in their `args` and metadata fie
 | `bench/import_wandb.py`, `bench/wandb_results.py` | Recorded-experiment validation and dashboard import |
 | `bench/summarize_final.py`, `bench/final_results.py` | Comparison tables, saved-result audit and plot |
 
+### Course Repository Structure Mapping
+
+Our repository organizes the required components as follows:
+
+| Required directory | Equivalent location | Contents |
+| --- | --- | --- |
+| `configs/` | `results/`, upstream DINO-WM `conf/` | Recorded experiment configurations, hyperparameters, seeds, and model settings |
+| `scripts/` | `bench/`, `tools/` | Training, benchmarking, profiling, evaluation, experiment tracking, and visualization scripts |
+| `src/` | `bench/` | Planning optimizations, draft models, numerical methods, and evaluation utilities |
+
+We retain the existing directory structure to preserve compatibility
+with the documented reproduction commands.
+
 ## 6. How to Reproduce
 
 ### 6.1 Environment
