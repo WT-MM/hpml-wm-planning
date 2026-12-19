@@ -19,7 +19,7 @@
 
 - **Harris Chen:** [statement]
 - **Wesley Maa:** [statement]
-- **Ethan Yang:** [statement]
+- **Ethan Yang:** I integrated the team’s benchmark and evaluation code and added a script to validate the recorded experimental results (`bench/final_results.py`). I also added numerical consistency tests, organized the README, and updated the reproduction instructions (`docs/reproduction.md`). My work focused on the integration, validation, and reproducibility portions of the performance workflow.
 - **Rebecca Yu:** I extended the W&B importer to log our final experiments (`bench/import_wandb.py`, `bench/wandb_results.py`) and built the W&B dashboard to visualize and compare results. I wrote a script to validate and reproduce our results tables (`bench/summarize_final.py`), added tests, updated the reproduction instructions, and drafted the final report. My work focused on the re-measurement, validation, and explaining the results portions of the performance workflow.
 
 ## Submission Links
