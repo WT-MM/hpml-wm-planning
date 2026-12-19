@@ -116,7 +116,7 @@ The existing plotting script accepts the following source files:
 python bench/plot_specplan.py \
   --probe-json results/probe0_seed99/probe_phase0.json \
   --eval-v1 results/spec_h5_all32_clean/specplan_eval.json \
-  --eval-v2 results/spec_v2_compiled32/specplan_eval.json \
+  --eval-v2 results/spec_h5_v2_32/specplan_eval.json \
   --mpc-final results/mpc_final_3x200/specplan_eval.json \
   --out-dir artifacts/historical-figures
 ```
