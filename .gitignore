@@ -9,3 +9,4 @@ wandb/
 .build/
 .mplconfig/
 artifacts/
+rollouts.png

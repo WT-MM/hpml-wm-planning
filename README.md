@@ -24,19 +24,15 @@
 
 ## Submission Links
 
-| Item | Link / status |
+| Item | Link |
 | --- | --- |
-| GitHub repository | [Team repository](https://github.com/WT-MM/hpml-wm-planning) |
-| Experiment-tracking dashboard | [Team dashboard](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning) |
+| GitHub repository | [WT-MM/hpml-wm-planning](https://github.com/WT-MM/hpml-wm-planning) |
+| Experiment-tracking dashboard | [W&B project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning) |
 | Final report | [Report PDF](deliverables/Team28_HPML_Final_Report.pdf) |
 | Final presentation | [Slides PDF](deliverables/Team28_HPML_Final_Presentation.pdf) |
+| Midpoint report | [Slides](deliverables/Team28_HPML_Midpoint_Report.pptx) |
 
-The report and presentation in `deliverables/` are the same files uploaded to CourseWorks.
-
-The [14-slide PowerPoint](docs/HPML_Final_Presentation_Team28.pptx) and its
-[presentation guide](docs/presentation_guide.md) are earlier versions retained
-for reference. Their narration and 10-minute timing plan do not describe the
-submitted 23-slide presentation PDF.
+The report and presentation PDFs are the files uploaded to CourseWorks.
 
 ## 1. Problem Statement
 
@@ -49,129 +45,130 @@ and use a lightweight model to screen candidates before full-model evaluation.
 
 ## 2. Model and Setup
 
-- **Model:** DINO-WM PushT checkpoint `model_latest.pth`, DINOv2 `dinov2_vits14`
-  encoder, ViT predictor with 6 layers and 16 heads, and context of 3 frames ×
-  196 tokens. The learned draft predicts low-rank residuals around a reference rollout.
-- **Framework:** recorded Python 3.12.15, PyTorch 2.15.0+cu132 and CUDA 13.2;
-  see the [environment snapshot](results/env_freeze.txt).
-- **Dataset:** released PushT `pusht_noise.zip` from [DINO-WM's OSF assets](https://osf.io/bmw48/).
-  The final evaluation samples 200 task instances per seed from validation episodes
-  and the last 500 training episodes reserved from draft training. The dataset is
-  external; its total size and dataset-specific license are not recorded here and
-  must be checked with the upstream release before redistribution.
-- **Upstream changes:** external [DINO-WM](https://github.com/gaoyuezhou/dino_wm)
-  is pinned to `0a9492fa12044b852ae9e001cc74604b79c8bb0c`.
-  This repository supplies runtime patches, benchmark harnesses, draft models and
-  evaluation tools; it does not edit the external source checkout.
-- **Hardware:** one NVIDIA GeForce RTX 5090 for the headline result. The systems
-  benchmark records an AMD Ryzen 9 9950X CPU and driver 580.142; separate two-GPU
-  experiments are reported in their own panels.
-
-Model and hardware details: [recorded systems setup](results/mid2_all/summary.md).
-Final configuration: [raw evaluation](results/mpc_final_3x200/specplan_eval.json).
+- **Model:** the released DINO-WM PushT checkpoint (`model_latest.pth`). It has a
+  DINOv2 ViT-S/14 encoder and a ViT predictor with 6 layers and 16 heads, over a
+  context of 3 frames of 196 tokens each. The draft model we train predicts
+  low-rank residuals around one full-model reference rollout.
+- **Framework:** Python 3.12.15, PyTorch 2.15.0+cu132 and CUDA 13.2. The full
+  package list is in [`results/env_freeze.txt`](results/env_freeze.txt).
+- **Dataset:** PushT (`pusht_noise.zip`) from the [DINO-WM OSF page](https://osf.io/bmw48/).
+  The closed-loop evaluation samples 200 tasks per seed from the validation
+  episodes and the last 500 training episodes, which were held out of draft
+  training. The dataset is not redistributed here.
+- **Upstream code:** [DINO-WM](https://github.com/gaoyuezhou/dino_wm) at commit
+  `0a9492fa12044b852ae9e001cc74604b79c8bb0c`. Our scripts patch it at run time
+  and never edit the checkout.
+- **Hardware:** one NVIDIA RTX 5090 for every headline number, with an AMD
+  Ryzen 9 9950X and driver 580.142. The two-GPU comparison uses two RTX 5090s.
 
 ## 3. Baseline, Bottleneck and Optimizations
 
-**Open-loop baseline.** On one RTX 5090, the released DINO-WM planner
-(`official`) evaluated 300 candidates per CEM iteration for 30 iterations.
-It averaged **71.35 s per plan**, peaked at **18.1 GiB** of allocated GPU memory
-and solved all [16 PushT validation tasks](results/mid2_all/results.json).
+**Baseline.** The released DINO-WM planner (`official`) takes **71.35 s per
+plan** on one RTX 5090, peaks at **18.1 GiB** of allocated GPU memory, and
+solves all 16 PushT validation tasks in the open-loop benchmark.
 
-**Bottleneck.** The [phase timings](results/mid2_all/summary.md) show that
-candidate rollouts in the predictor took **95.5%** of planning time. Observation
-encoding took 4.3% and all other steps together took 0.2%. In a separate
-[PyTorch Profiler run](results/mid2_seed99/profile_official.txt), matrix
-multiplications in linear layers and attention accounted for 59% of GPU time
-among the top recorded kernels.
+**Bottleneck.** Candidate rollouts in the predictor take **95.5%** of planning
+time. Encoding the observation takes 4.3% and everything else 0.2%
+([phase timings](results/mid2_all/summary.md)). In the
+[PyTorch Profiler table](results/mid2_seed99/profile_official.txt), matrix
+multiplications in the linear and attention layers account for 59% of GPU time
+among the top kernels.
 
-The table pairs the design goals in Sections III–IV of the
-[team report](deliverables/Team28_HPML_Final_Report.pdf) with
-the [measured results](docs/final_tables/systems.csv). All speedups compare
-mean time per plan with `official` and exclude one-time compilation.
+**Optimizations.** Each row builds on the one above it. Speedups are
+mean time per plan against `official` and exclude one-time compilation.
 
 | Hypothesis | Optimization | Predicted effect | Measured effect |
 | --- | --- | --- | --- |
-| All candidates share the starting observation. | Cache its embeddings once per plan. | Eliminate repeated encoding for a small time saving. | 68.26 s (1.05×) |
-| Materializing attention scores consumes GPU memory. | Add fused scaled dot-product attention (SDPA) to caching. | Reduce memory traffic and peak allocation. | 39.99 s (1.78×), 5.1 GiB peak |
-| Matrix multiplications dominate GPU kernel time. | Run the cached SDPA planner with TF32 or FP16. | Speed up matrix multiplications on Tensor Cores. | TF32 27.72 s (2.57×), FP16 14.27 s (5.00×) |
-| Earlier frames stay unchanged as the context grows. | Reuse attention keys and values in the FP16 planner. | Compute only new tokens during context growth. | 10.09 s (7.07×), 9.2 GiB peak |
-| Fixed input shapes allow operator fusion. | Apply `torch.compile` to the FP16 planner with reuse. | Reduce steady-state rollout time. | **9.31 s (7.66×)**, 16/16 tasks solved |
+| All candidates share the starting observation. | Cache its embeddings once per plan. | A small saving from skipping repeated encoding. | 68.26 s (1.05×) |
+| Materializing attention scores costs GPU memory. | Use fused scaled dot-product attention. | Less memory traffic and a lower peak. | 39.99 s (1.78×), 5.1 GiB peak |
+| Matrix multiplications dominate GPU time. | Run in TF32 or FP16. | Faster matrix multiplications on Tensor Cores. | TF32 27.72 s (2.57×), FP16 14.27 s (5.00×) |
+| Earlier frames do not change as the context grows. | Reuse their attention keys and values. | Compute only the new tokens. | 10.09 s (7.07×), 9.2 GiB peak |
+| Input shapes are fixed. | Compile the predictor with `torch.compile`. | Lower steady-state rollout time. | **9.31 s (7.66×)**, 16/16 solved |
 
-**Closed-loop MPC.** The [midpoint goal](docs/midpoint_report_text.md#project-summary)
-was **at least a 1.5× speedup at unchanged task success** against the optimized full
-planner (`full`). The hybrid planner uses a reference-conditioned model with
-online corrections to screen candidates, then runs DINO-WM on a shortlist.
-Across [600 paired episodes](results/mpc_final_3x200/specplan_eval.json), mean
-planning time per episode fell from **12.83 s to 2.67 s (4.80×)**. The hybrid
-planner exceeded the speed target, but success fell from 48.8% to 44.3%.
+**Draft planning.** Faster rollouts still leave 9,000 of them per plan. The
+hybrid planner runs the full model on one reference rollout, scores 1,000
+candidates with a small draft model conditioned on that reference, corrects
+the draft online from the candidates the full model has already verified, and
+sends only a shortlist back to the full model. It uses 1,830 full-model
+rollouts per plan. Our midpoint goal was a 1.5× speedup over the optimized full
+planner at unchanged task success. The hybrid planner is 4.80× faster, but
+success drops from 48.8% to 44.3%, so it meets the speed goal and misses the
+success goal.
 
 ## 4. Results Summary
 
-Final closed-loop MPC comparison: `full` versus `hybrid:k1000:m90-45`.
+Closed-loop control on 600 paired episodes. The baseline is the optimized full
+planner and the optimized method is the hybrid planner.
 
-| Metric | Baseline | Optimized | Change | Source |
-| --- | ---: | ---: | --- | --- |
-| Task success | 48.8% (293/600) | 44.3% (266/600) | −4.5 percentage points | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
-| Mean episode planning time | 12.830 s | 2.673 s | 4.80× speedup, paired 95% CI 4.73–4.87 | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
-| Median episode planning time | 16.160 s | 3.303 s | Lower median latency | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
-| Peak allocated GPU memory | 8.83 GiB | 2.70 GiB | Lower peak allocation | [Raw results](results/mpc_final_3x200/specplan_eval.json) |
+| Metric | Baseline | Optimized | Change |
+| --- | ---: | ---: | --- |
+| Task success | 48.8% (293/600) | 44.3% (266/600) | −4.5 points |
+| Mean planning time per episode | 12.83 s | 2.67 s | 4.80× faster (95% CI 4.73–4.87) |
+| Median planning time per episode | 16.16 s | 3.30 s | 4.89× faster |
+| Peak allocated GPU memory | 8.83 GiB | 2.70 GiB | 3.3× lower |
 
-**Measurement method:** seeds 99, 100 and 101, with 200 sampled task instances per
-seed and method. One warm-up episode per seed and method is excluded. GPU timers
-synchronize around each planning call; episode planning time sums up to two calls
-and excludes simulator execution, loading and goal encoding. Speedup divides
-pooled mean episode times. The paired bootstrap uses 5,000 resamples and seed 0.
-Memory is peak PyTorch allocation, not total device usage.
+All six methods from the same evaluation:
 
-[Recorded results for all methods](docs/final_tables/summary.md)
+| Method | Mean planning time (s) | Speedup | Success |
+| --- | ---: | ---: | ---: |
+| Full planner, 300 candidates | 12.83 | 1.00× | 48.8% |
+| Fewer candidates, 150 | 6.57 | 1.95× | 46.7% |
+| Online ridge | 3.04 | 4.23× | 41.5% |
+| No-reference draft | 2.77 | 4.63× | 36.2% |
+| Reference draft | 2.72 | 4.72× | 42.7% |
+| Hybrid | 2.67 | 4.80× | 44.3% |
+
+**Measurement method.** Seeds 99, 100 and 101 with 200 tasks per seed, the same
+tasks for every method. One warm-up episode per seed and method is discarded.
+Timers synchronize the GPU around each planning call. Episode time is the sum of
+up to two planning calls and leaves out the simulator, model loading and goal
+encoding. Speedup is the ratio of pooled mean episode times, and the interval is
+a paired bootstrap with 5,000 resamples. Memory is peak PyTorch allocation.
+
+The raw file is [`results/mpc_final_3x200/specplan_eval.json`](results/mpc_final_3x200/specplan_eval.json),
+and [`docs/final_tables/summary.md`](docs/final_tables/summary.md) has the full
+tables for every experiment.
 
 ## 5. Repository Structure
 
 ```text
 .
-├── README.md
-├── LICENSE                    # MIT license
-├── deliverables/              # final report and presentation PDFs
-├── requirements.txt           # recorded GPU package versions; CUDA build installed separately
-├── requirements-local.txt     # Mac / CPU validation dependencies
-├── requirements-wandb.txt     # pinned experiment-tracking SDK
-├── bench/                     # planning, training, profiling, evaluation and result exporters
-├── tests/                     # numerical, aggregation and importer checks
-├── tools/                     # workload analysis and offline results-demo builder
-├── results/                   # historical JSON, logs, profiler output and environment snapshot
-└── docs/                      # reproduction guides, tables, figures, PowerPoint and presentation guide
+├── bench/          # benchmark, planner, training and reporting scripts
+├── tools/          # count of full-model evaluations per plan
+├── tests/          # unit tests; no GPU needed
+├── results/        # raw output of every GPU run, with an index
+├── docs/           # reproduction guide, dashboard notes, generated tables
+├── deliverables/   # final report, final slides, midpoint slides
+├── requirements.txt         # GPU environment
+├── requirements-local.txt   # laptop environment for tests and tables
+└── requirements-wandb.txt   # dashboard SDK
 ```
 
-The result JSON files store experiment settings in their `args` and metadata fields.
-
-| Files | Purpose |
+| Files in `bench/` | Purpose |
 | --- | --- |
-| `bench/planbench.py`, `bench/multigpu_bench.py` | Systems optimizations, profiling and candidate splitting across GPUs |
-| `bench/probe_phase0.py`, `bench/probe_math.py` | Numerical diagnostics and low-rank controls |
-| `bench/collect_cem_data.py`, `bench/train_refg.py` | Training-data collection and draft training |
-| `bench/specplan_models.py`, `bench/specplan_eval.py` | Draft models, online ridge and hybrid evaluation |
-| `bench/mpceval.py`, `bench/mpc_utils.py` | Simulator stepping, episode splits and aggregation |
-| `bench/import_wandb.py`, `bench/wandb_results.py` | Recorded-experiment validation and dashboard import |
-| `bench/summarize_final.py`, `bench/final_results.py` | Comparison tables, saved-result audit and plot |
+| `planbench.py`, `multigpu_bench.py` | Systems optimizations, profiling, and the two-GPU candidate split |
+| `merge_runs.py`, `summarize.py` | Merge and summarize the systems runs |
+| `probe_phase0.py`, `probe_math.py`, `draftscan.py` | Numerical checks, the low-rank probe, and an early draft scan |
+| `collect_cem_data.py`, `train_refg.py` | Collect training data and train the draft models |
+| `specplan_models.py`, `specplan_math.py`, `specplan_eval.py` | Draft models, online ridge, and the planner evaluation |
+| `mpceval.py`, `mpc_utils.py` | Closed-loop stepping, task splits and aggregation |
+| `summarize_final.py`, `final_results.py`, `plot_specplan.py` | Result tables, the saved-result audit and figures |
+| `import_wandb.py`, `wandb_results.py` | Dashboard import |
 
-### Course Repository Structure Mapping
+[`results/README.md`](results/README.md) says what each result folder holds and
+which report table it feeds.
 
-Our repository organizes the required components as follows:
-
-| Required directory | Equivalent location | Contents |
-| --- | --- | --- |
-| `configs/` | `results/`, upstream DINO-WM `conf/` | Recorded experiment configurations, hyperparameters, seeds, and model settings |
-| `scripts/` | `bench/`, `tools/` | Training, benchmarking, profiling, evaluation, experiment tracking, and visualization scripts |
-| `src/` | `bench/` | Planning optimizations, draft models, numerical methods, and evaluation utilities |
-
-We retain the existing directory structure to preserve compatibility
-with the documented reproduction commands.
+Compared with the course template, `bench/` and `tools/` take the place of
+`src/` and `scripts/`. There is no `configs/` folder: every result file records
+the settings of its run in its `args` or `meta` field.
 
 ## 6. How to Reproduce
 
+The full guide is [`docs/reproduction.md`](docs/reproduction.md).
+
 ### 6.1 Environment
 
-For saved-result analysis and local checks on a Mac, use Python 3.12:
+For the tests and tables, any machine with Python 3.12 works:
 
 ```bash
 git clone https://github.com/WT-MM/hpml-wm-planning.git
@@ -181,41 +178,33 @@ source .venv/bin/activate
 python -m pip install -r requirements-local.txt
 ```
 
-Fresh GPU experiments require Linux, an NVIDIA CUDA GPU and the recorded software
-stack in Section 2. Install the matching CUDA PyTorch build and `requirements.txt`
-using the [GPU setup guide](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks).
-The historical `accelerate` version was not recorded; the requirements file uses
-the upstream compatibility pin, `accelerate==0.26.1`, rather than a verified
-historical version. No minimum GPU capacity
-has been validated independently of the measured RTX 5090 setup.
+Rerunning the experiments needs Linux, an NVIDIA GPU, the CUDA build of PyTorch
+from Section 2 and `requirements.txt`. We have only run on RTX 5090s.
 
 ### 6.2 Data
 
-Download the upstream `datasets/pusht_noise.zip` and `checkpoints/outputs.zip`
-from [OSF](https://osf.io/bmw48/). Extract them outside the checkout into
-`$HPML_W/data/pusht_noise/` and `$HPML_W/ckpt/outputs/pusht/`, respectively.
-The [asset checklist](docs/reproduction.md#fresh-nvidia-gpu-evaluation) specifies
-the upstream commit, DINOv2 cache and environment variables. Data and weights
-are not committed; there is no `download_dataset.sh` in this repository.
+Download `datasets/pusht_noise.zip` and `checkpoints/outputs.zip` from the
+[DINO-WM OSF page](https://osf.io/bmw48/) and extract them into a workspace
+outside this checkout, as laid out in the
+[setup table](docs/reproduction.md#set-up-a-gpu-machine). The data and weights
+are not committed.
 
 ### 6.3 Baseline and Optimized Runs
 
-The [complete GPU command](docs/reproduction.md#fresh-nvidia-gpu-evaluation)
-runs the baseline and all five alternatives in the same evaluation, with the
-recorded seeds, task counts and CEM settings. Use a separate output directory
-for fresh runs. The [systems reproduction commands](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks)
-rerun the earlier official baseline and systems ablations.
+- [Systems benchmark](docs/reproduction.md#systems-benchmark): the released
+  planner and the systems optimizations, on 16 tasks.
+- [Closed-loop evaluation](docs/reproduction.md#closed-loop-evaluation): the
+  full planner and the five alternatives, on 600 episodes.
 
-**Checkpoint limitation:** the original Ref G and NoRef G weights used for the
-historical evaluation are absent. The report identifies later retraining artifacts,
-but their hashes and contents have not been verified here; results from those
-weights must be labeled as a new experiment. See the asset checklist before
-attempting GPU reproduction.
+The two draft checkpoints behind the saved results were not kept. Retrained
+checkpoints are on the dashboard as the artifacts `refg-v2-retrain` and
+`norefg-v2-retrain`. A run with them is a new measurement and will not match
+the saved numbers exactly.
 
 ### 6.4 Evaluation
 
-`bench/specplan_eval.py` performs simulator evaluation as part of the full GPU
-command above. To audit the saved per-task arrays and regenerate the metrics locally:
+`bench/specplan_eval.py` runs the simulator as part of the closed-loop command.
+To check the saved results without a GPU:
 
 ```bash
 python bench/final_results.py --out-dir /tmp/hpml-final-audit --plot
@@ -223,54 +212,43 @@ python tools/analyze_planning_work.py
 python -m unittest discover -s tests -v
 ```
 
-The audit checks recorded summary metrics, seed ordering, task counts, finite
-values and timing totals. These commands do not rerun the simulator. The optional
-W&B SDK tests are skipped unless explicitly enabled; see the
-[tracking test instructions](docs/experiment_tracking.md).
-
-To reproduce the presentation’s workload comparison, `analyze_planning_work.py`
-checks 18 saved counters across methods and seeds and runs seven synthetic CPU
-cases. It writes [the workload analysis](docs/generated/planning_work.json).
-Full CEM evaluates 9,000 candidates per plan with DINO-WM. The hybrid planner
-evaluates 1,830 (79.7% fewer). These counts include reference candidates and
-exclude the final check of the mean plan.
+`final_results.py` recomputes the summary metrics from the per-episode arrays.
+`analyze_planning_work.py` counts full-model rollouts per plan: 9,000 for the
+full planner and 1,830 for the hybrid planner, which is 79.7% fewer.
 
 ### 6.5 Profiling
 
-The [systems reproduction commands](docs/systems_benchmarks.md#rerun-the-gpu-benchmarks)
-pass `--profile --phase-tasks 1` to `bench/planbench.py` and save
-`profile_<variant>.txt` tables. The saved
-[official profiler table](results/mid2_seed99/profile_official.txt) and
-[phase/scaling summary](results/mid2_all/summary.md) can be inspected without a GPU.
-These outputs are text tables, not Perfetto traces.
+The systems benchmark command passes `--profile --phase-tasks 1` to
+`bench/planbench.py`, which saves a PyTorch Profiler table per variant as
+`profile_<variant>.txt`. The saved tables are in
+[`results/mid2_seed99/`](results/mid2_seed99/), and the phase split is in
+[`results/mid2_all/summary.md`](results/mid2_all/summary.md).
 
 ### 6.6 Quickstart: Headline Result
 
-From the repository root, regenerate the headline table from the recorded results
-with Python 3.9+ and only the standard library:
+This rebuilds the result tables from the saved measurements. It needs Python
+3.9 or later and nothing else.
 
 ```bash
 python3 -S bench/summarize_final.py --output-dir /tmp/hpml-tables
 ```
 
-Read `/tmp/hpml-tables/summary.md`, under **Closed-loop MPC**, for the baseline
-and hybrid comparison in Section 4. This needs no GPU, checkpoint, login or
-network; it reproduces the table from saved measurements, not GPU execution.
-Add `--bootstrap` in the local environment to recompute the confidence intervals.
-A fresh full-run duration has not been validated in this integration.
+The comparison in Section 4 is under **Closed-loop MPC** in
+`/tmp/hpml-tables/summary.md`. Add `--bootstrap` (needs NumPy) to recompute the
+confidence intervals.
 
 ## 7. Experiment Tracking
 
-- **Dashboard:** [public team project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning)
-- **Platform:** Weights & Biases / CoreWeave Forge.
-- **Baseline and optimized identifiers:** `historical-mpc_final_3x200-*` runs;
-  the compared methods are `full` and `hybrid:k1000:m90-45`. Do not rely on unverified baseline/optimized tags.
+- **Dashboard:** [W&B project](https://wandb.ai/wesley-maa-columbia-university/hpml-wm-planning), public.
+- **Platform:** Weights & Biases, which now redirects to CoreWeave Forge.
 - **Comparison view:** [Team 28 dashboard report](https://forge.coreweave.com/wandb/wesley-maa-columbia-university/hpml-wm-planning/reports/Team-28-World-Model-Planning-Dashboard--VmlldzoxODQ1NDg0NA).
-- **Run verification:** [baseline and hybrid run links and metrics](docs/experiment_tracking.md#dashboard-status).
-  They were checked as finished historical imports with `import/complete=true`.
-  Project settings showed Public; anonymous access was not separately tested.
+- **Baseline and optimized runs:** the `historical-mpc_final_3x200-*` runs.
+  The baseline is `full` and the optimized method is `hybrid:k1000:m90-45`.
+  Direct links are in the [tracking notes](docs/experiment_tracking.md).
 
-Validate the six final comparison inputs without credentials, an SDK or a GPU:
+The runs were imported from the files in `results/` after the experiments
+finished, so dashboard timestamps are import times. To validate the inputs of
+the final comparison without an account:
 
 ```bash
 python3 -S bench/import_wandb.py --dry-run --results \
@@ -278,41 +256,32 @@ python3 -S bench/import_wandb.py --dry-run --results \
   results/sys_2gpu_eager results/sys_2gpu_compile results/sys_unmasked_seed99
 ```
 
-The [tracking guide](docs/experiment_tracking.md) covers five supported result
-formats, units, duplicate detection and upload commands. Dashboard import times
-are not experiment execution times.
-
 ## 8. Correctness, Trade-offs and Observations
 
-**Candidate agreement.** We compared the released planner and optimized variants
-on one PushT task with the same 300 candidate action sequences. The
-[benchmark check](bench/planbench.py#L415) requires the FP32 `cache` and
-`cache_sdpa` variants to retain at least 15 of the baseline's 30 elite candidates.
-In this [rollout check](results/mid2_all/results.json), every tested variant
-retained all 30 and selected the same best candidate. With compiled FP16 and
-key-value reuse, the maximum absolute difference in objective value was 0.00394
-across candidates, compared with a baseline objective range of 1.37.
+**Candidate agreement.** `bench/planbench.py` runs the released planner and
+each optimized variant on the same 300 candidates for one task and compares
+them. In the [saved check](results/mid2_all/results.json), every variant keeps
+all 30 of the baseline's elite candidates and picks the same best one. With
+compiled FP16 and key-value reuse, the largest difference in objective value is
+0.00394, against a spread of 1.37 across the candidates.
 
-**Observations from the [team report](deliverables/Team28_HPML_Final_Report.pdf)
-(Sections IV–V)**
+**Observations.**
 
-- **Observation caching.** Encoding the initial observation once per plan gave a
-  1.05× speedup. Encoding accounted for only 4.3% of the
-  [baseline planning time](results/mid2_all/summary.md).
-- **Key-value reuse.** Keeping earlier keys and values in GPU memory reduced
-  [mean FP16 planning time](docs/final_tables/systems.csv) from 14.27 to 10.09 s
-  per plan. Peak allocation rose from 3.7 to 9.2 GiB.
-- **Full-plan accuracy.** The released planner and compiled FP16 reuse variant
-  both solved all 16 [open-loop tasks](docs/final_tables/systems.csv), but mean
-  final distance to the goal increased from 25.54 to 29.13. Agreement on one
-  candidate batch did not guarantee identical trajectories across CEM iterations.
-- **Closed-loop planning.** Across [600 paired episodes](results/mpc_final_3x200/specplan_eval.json),
-  the hybrid planner reduced mean planning time from 12.83 to 2.67 s per episode.
-  It solved 17 episodes the optimized full planner missed and missed 44 that the
-  full planner solved. Success fell from 48.8% to 44.3%. Full-model verification
-  can only evaluate candidates that survive screening.
+- **Observation caching** gives only 1.05×, because encoding is 4.3% of the
+  baseline's time.
+- **Key-value reuse** trades memory for time. FP16 planning time falls from
+  14.27 s to 10.09 s per plan, and peak allocation rises from 3.7 to 9.2 GiB.
+- **Agreement on one batch does not carry over a whole plan.** The released
+  planner and the compiled FP16 reuse variant both solve all 16 open-loop
+  tasks, but the mean final distance to the goal rises from 25.54 to 29.13.
+- **The draft costs some success.** Over 600 episodes the hybrid planner solves
+  17 that the full planner misses and misses 44 that the full planner solves.
+  The full model can only verify candidates that survive the draft's screening.
+- **Reference conditioning helps.** The reference draft reaches 42.7% success
+  against 36.2% for a draft of the same size without a reference, at about the
+  same cost.
 
-![Open-loop benchmark on 16 PushT tasks comparing median planning time, speedup, peak GPU memory and tasks solved](results/mid2_all/summary.png)
+![Open-loop benchmark on 16 PushT tasks: median planning time, speedup, peak GPU memory and tasks solved for each variant](results/mid2_all/summary.png)
 
 ## 9. AI Use Disclosure
 
