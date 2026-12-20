@@ -2,8 +2,8 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-import mpc_utils as mu
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench.planner import mpc_utils as mu
 
 
 class TestMpcUtils(unittest.TestCase):

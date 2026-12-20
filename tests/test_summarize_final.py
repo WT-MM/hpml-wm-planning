@@ -14,7 +14,7 @@ from pathlib import Path
 from statistics import fmean, median
 from unittest.mock import patch
 
-from bench import summarize_final as final
+from bench.report import summarize_final as final
 
 
 def raw(folder, filename):
@@ -167,7 +167,7 @@ class FinalTablesTests(unittest.TestCase):
     def test_paired_bootstrap_is_deterministic_and_detects_stale_intervals(self):
         outputs = final.build_tables(final.RESULTS, bootstrap=True)
         self.assertEqual(final.build_tables(final.RESULTS, bootstrap=True), outputs)
-        published = final.RESULTS.parent / "docs" / "final_tables"
+        published = final.RESULTS.parent / "docs" / "tables"
         for name, body in outputs.items():
             self.assertEqual((published / name).read_bytes(), body.encode(), name)
         for slug in ("specplan32", "mpc"):

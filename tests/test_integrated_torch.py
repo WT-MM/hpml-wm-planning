@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 try:
     import torch
     from torch import nn
@@ -18,7 +18,7 @@ except ImportError:
 class IntegratedTorchTests(unittest.TestCase):
     def test_variant_reuse_is_bound_to_each_world_model(self):
         with patch.dict(os.environ, {"HPML_W": "/unused-by-this-synthetic-test"}):
-            import planbench as pb
+            from bench.systems import planbench as pb
 
         class TinyAttention(nn.Module):
             def __init__(self):
@@ -77,9 +77,9 @@ class IntegratedTorchTests(unittest.TestCase):
 
     def test_unmasked_factory_and_masked_reference_agree(self):
         with patch.dict(os.environ, {"HPML_W": "/unused-by-this-synthetic-test"}):
-            import planbench as pb
-        import probe_phase0
-        import specplan_eval
+            from bench.systems import planbench as pb
+        from bench.probes import probe_phase0
+        from bench.planner import specplan_eval
         torch.manual_seed(12)
         layers = []
         for _ in range(3):
@@ -103,7 +103,7 @@ class IntegratedTorchTests(unittest.TestCase):
             torch.testing.assert_close(predictor._slide(x, mask, 4), expected, rtol=1e-5, atol=1e-6)
 
     def test_reference_scores_match_dense_and_preserve_reference(self):
-        import specplan_models as sm
+        from bench.planner import specplan_models as sm
         torch.manual_seed(23)
         model = sm.RefBasisG(d_v=4, d_p=2, d_a=3, grid=2, rank=2, hidden=8, n_blocks=1).eval()
         z0, zr = torch.randn(1, 4, 4), torch.randn(1, 4, 4)
@@ -121,7 +121,7 @@ class IntegratedTorchTests(unittest.TestCase):
         torch.testing.assert_close(hybrid.score_hybrid(model, z0, p0, zr, pr, mu[0], goal, actions), scores)
 
     def test_lowrank_training_loss_and_gradients_match_dense(self):
-        import specplan_models as sm
+        from bench.planner import specplan_models as sm
         torch.manual_seed(31)
         basis = torch.randn(2, 3, 11, requires_grad=True)
         coeff = torch.randn(2, 5, 3, requires_grad=True)

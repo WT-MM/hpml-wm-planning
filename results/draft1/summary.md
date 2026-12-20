@@ -1,4 +1,4 @@
-# Draft-and-verify scan, first look (`bench/draftscan.py`)
+# Draft-and-verify scan, first look (`bench/probes/draftscan.py`)
 
 One RTX 5090, the same 16 tasks, seed and candidate noise as `results/mid2_all`; full model = `fp16_reuse` (336.5 ms per CEM iteration at 300 candidates); CEM 30 iterations, top 30. An exploration, not part of the benchmark tables.
 
