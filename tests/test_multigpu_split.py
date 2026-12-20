@@ -2,8 +2,8 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-import multigpu_bench as mg
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench.systems import multigpu_bench as mg
 
 
 class TestMultiGpuSplit(unittest.TestCase):

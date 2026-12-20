@@ -10,13 +10,13 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
-import specplan_math as sm
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.planner import specplan_math as sm
 
 
 def load_train_wm(args, device):
     import torch
-    import planbench as pb
+    from bench.systems import planbench as pb
 
     sys.path.insert(0, str(pb.DINO_WM))
     sys.path.insert(0, str(Path(torch.hub.get_dir()) / "facebookresearch_dinov2_main"))
@@ -51,7 +51,7 @@ def load_train_wm(args, device):
 
 def main():
     import torch
-    import planbench as pb
+    from bench.systems import planbench as pb
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)

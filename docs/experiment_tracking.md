@@ -17,15 +17,15 @@ times.
 
 ## Importer
 
-`bench/import_wandb.py` reads finished result files and needs neither the model
+`bench/report/import_wandb.py` reads finished result files and needs neither the model
 nor a GPU. Pass JSON files, or folders that hold one result file each.
 `--dry-run` validates the inputs with only the standard library.
 
 ```bash
-python -S bench/import_wandb.py --dry-run --results results/mpc_final_3x200 results/spec_v2_compiled32
-python -S bench/import_wandb.py --dry-run --results results/sys_2gpu_eager results/sys_2gpu_compile
-python -S bench/import_wandb.py --dry-run --results results/mid2_all results/sys_unmasked_seed99
-python -S bench/import_wandb.py --dry-run --results results/probe0_seed99 results/draft1
+python -S bench/report/import_wandb.py --dry-run --results results/mpc_final_3x200 results/spec_v2_compiled32
+python -S bench/report/import_wandb.py --dry-run --results results/sys_2gpu_eager results/sys_2gpu_compile
+python -S bench/report/import_wandb.py --dry-run --results results/mid2_all results/sys_unmasked_seed99
+python -S bench/report/import_wandb.py --dry-run --results results/probe0_seed99 results/draft1
 ```
 
 | Input file | One run per | What is logged |
@@ -45,7 +45,7 @@ to each episode's time.
 ```bash
 python -m pip install -r requirements-wandb.txt
 wandb login
-python bench/import_wandb.py --entity YOUR_USER_OR_TEAM --results \
+python bench/report/import_wandb.py --entity YOUR_USER_OR_TEAM --results \
   results/mid2_all results/mpc_final_3x200 results/spec_v2_compiled32 \
   results/sys_2gpu_eager results/sys_2gpu_compile results/sys_unmasked_seed99
 ```

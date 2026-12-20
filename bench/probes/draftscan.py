@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).parent))
-import planbench as pb
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.systems import planbench as pb
 
 
 class DraftPredict(pb.ReusePredict):

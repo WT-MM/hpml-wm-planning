@@ -14,7 +14,7 @@ from pathlib import Path
 from statistics import fmean, median
 from unittest.mock import MagicMock, patch
 
-from bench import import_wandb as importer
+from bench.report import import_wandb as importer
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -298,7 +298,7 @@ class ImportTests(unittest.TestCase):
 
     def test_dry_run_needs_no_site_packages_and_deduplicates(self):
         result = subprocess.run(
-            [sys.executable, "-S", str(ROOT / "bench/import_wandb.py"), "--dry-run",
+            [sys.executable, "-S", str(ROOT / "bench/report/import_wandb.py"), "--dry-run",
              "--results", *map(str, RESULTS), "--results", str(RESULTS[0].parent)],
             capture_output=True, text=True, check=True,
         )
@@ -311,7 +311,7 @@ class ImportTests(unittest.TestCase):
     def test_mixed_dry_run_without_site_packages(self):
         paths = (RESULTS[0], MPC, MULTI, PROBE, DRAFT)
         result = subprocess.run(
-            [sys.executable, "-B", "-S", str(ROOT / "bench/import_wandb.py"), "--dry-run",
+            [sys.executable, "-B", "-S", str(ROOT / "bench/report/import_wandb.py"), "--dry-run",
              "--results", *[str(p.parent) for p in paths], "--results", *map(str, paths)],
             capture_output=True, text=True, check=True,
         )

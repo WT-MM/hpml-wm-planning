@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-import specplan_math as sm
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench.planner import specplan_math as sm
 
 
 class TestSpecplanMath(unittest.TestCase):

@@ -15,7 +15,7 @@ else:
     import wandb_results as checks
 
 
-RESULTS = Path(__file__).resolve().parents[1] / "results"
+RESULTS = Path(__file__).resolve().parents[2] / "results"
 # Each entry is a separate comparison. The two GPU panels share a CSV only.
 SOURCES = (
     ("systems", "Systems ablations", "mid2_all/results.json"),
@@ -185,10 +185,9 @@ def speculative(doc, closed_loop):
 def bootstrap_intervals(rows, times):
     """Use the original NumPy bootstrap and keep the original reported values."""
     import numpy as np
-    if __package__:
-        from .mpc_utils import paired_speedup_ci
-    else:
-        from mpc_utils import paired_speedup_ci
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root, for script runs
+    from bench.planner.mpc_utils import paired_speedup_ci
 
     # summarize.py advances a single generator in variant order. The MPC
     # evaluator instead resets its generator for each paired comparison.

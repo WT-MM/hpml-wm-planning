@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-import probe_math as pm
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench.probes import probe_math as pm
 
 
 class TestProbeMath(unittest.TestCase):

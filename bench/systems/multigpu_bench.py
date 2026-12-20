@@ -28,8 +28,8 @@ def split_bounds(K, n_devices):
 
 def run_benchmark(args):
     import torch
-    sys.path.insert(0, str(Path(__file__).parent))
-    import planbench as pb
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+    from bench.systems import planbench as pb
 
     devices = [torch.device(d.strip()) for d in args.devices.split(",") if d.strip()]
     if len(devices) < 2 and devices[0].type == "cuda":

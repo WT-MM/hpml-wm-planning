@@ -12,8 +12,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).parent))
-import specplan_models as smod
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.planner import specplan_models as smod
 
 
 def load_dataset(data_dirs, dev_frac=0.1, seed=0):

@@ -12,12 +12,12 @@ from pathlib import Path
 
 if __package__:
     from . import wandb_results as adapters
-else:  # python bench/import_wandb.py
+else:  # python bench/report/import_wandb.py
     import wandb_results as adapters
 
 
 IMPORT_SCHEMA = 2
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 # These arrays are indexed by paired task in planbench.run_variant, not repetitions.
 TASK_FIELDS = ("latency_s", "success", "state_dist", "cem_loss_trace", "actions")
 

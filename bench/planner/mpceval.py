@@ -10,14 +10,14 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
-import mpc_utils as mu_util
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.planner import mpc_utils as mu_util
 
 
 def load_env_and_wm(args, device):
     """Load DINO-WM model, PushT train+val datasets, Preprocessor, and single-env simulator."""
     import torch
-    import planbench as pb
+    from bench.systems import planbench as pb
 
     sys.path.insert(0, str(pb.DINO_WM))
     sys.path.insert(0, str(Path(torch.hub.get_dir()) / "facebookresearch_dinov2_main"))
@@ -191,7 +191,7 @@ def run_planner_on_seed(S, tasks, spec, args, device, seed):
     import torch
     from einops import rearrange
     from utils import move_to_device
-    import planbench as pb
+    from bench.systems import planbench as pb
 
     parsed = mu_util.parse_planner_spec(spec)
     wm, sim, pre, fs = S["wm"], S["sim"], S["pre"], S["fs"]

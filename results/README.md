@@ -9,12 +9,12 @@ seed is 99 unless noted. `env_freeze.txt` is the `pip freeze` of the environment
 
 ## Systems optimizations
 
-Open-loop plans on 16 paired tasks, written by `bench/planbench.py` and
-`bench/multigpu_bench.py`.
+Open-loop plans on 16 paired tasks, written by `bench/systems/planbench.py` and
+`bench/systems/multigpu_bench.py`.
 
 | Folder | Contents | Used in |
 | --- | --- | --- |
-| `mid2_all/` | The eight single-GPU variants, from the released planner to compiled FP16 with key-value reuse. Merged from the two folders below with `bench/merge_runs.py`. | Report Table II, first panel |
+| `mid2_all/` | The eight single-GPU variants, from the released planner to compiled FP16 with key-value reuse. Merged from the two folders below with `bench/systems/merge_runs.py`. | Report Table II, first panel |
 | `mid2_seed99/` | Six variants, the profiler tables and the cost-against-candidates scan. | Source for `mid2_all` |
 | `mid2c_seed99/` | The two compiled variants, run as a second process on the same GPU. | Source for `mid2_all` |
 | `sys_unmasked_seed99/` | Unmasked frame-wise attention, with and without compilation. | Report Table II, second panel |
@@ -26,12 +26,12 @@ Open-loop plans on 16 paired tasks, written by `bench/planbench.py` and
 
 | Folder | Contents | Used in |
 | --- | --- | --- |
-| `probe0_seed99/` | Numerical checks and the SVD of rollout features around a reference, on 8 tasks (`bench/probe_phase0.py`). | Low-rank result in the report |
-| `draft1/` | An early scan of how well cheaper drafts find the elite candidates (`bench/draftscan.py`). | Exploration only |
+| `probe0_seed99/` | Numerical checks and the SVD of rollout features around a reference, on 8 tasks (`bench/probes/probe_phase0.py`). | Low-rank result in the report |
+| `draft1/` | An early scan of how well cheaper drafts find the elite candidates (`bench/probes/draftscan.py`). | Exploration only |
 
 ## Draft planners
 
-Written by `bench/specplan_eval.py`. The method names in these files map to the
+Written by `bench/planner/specplan_eval.py`. The method names in these files map to the
 report as follows.
 
 | Name in the files | Name in the report |
@@ -56,9 +56,9 @@ after that.
 | `spec_h5_all32_clean/` | The same comparison with the first draft checkpoints. | `figures/` |
 | `spec_rank_ablation32/` | Single plans on 32 tasks with a draft trained with the ranking loss added (`--rank-weight`). | Not reported |
 
-`figures/` holds the plots that `bench/plot_specplan.py` draws from these files.
+`figures/` holds the plots that `bench/report/plot_specplan.py` draws from these files.
 
 The summary tables built from these folders are in
-[`docs/final_tables/summary.md`](../docs/final_tables/summary.md). The audit of
+[`docs/tables/summary.md`](../docs/tables/summary.md). The audit of
 the closed-loop file and the count of full-model evaluations per plan are in
-`docs/generated/`.
+`docs/audit/`.

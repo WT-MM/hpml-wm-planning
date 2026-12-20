@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bench import import_wandb as importer
+from bench.report import import_wandb as importer
 
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"

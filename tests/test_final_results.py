@@ -2,9 +2,9 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
-from final_results import audit_results
-from mpc_utils import aggregate_mpc_results
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bench.report.final_results import audit_results
+from bench.planner.mpc_utils import aggregate_mpc_results
 
 
 def example():

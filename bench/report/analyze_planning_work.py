@@ -14,11 +14,11 @@ import sys
 import numpy as np
 import torch
 
-REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / 'bench'))
-import specplan_eval as evaluator
-import specplan_models as models
-import mpc_utils
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
+from bench.planner import specplan_eval as evaluator
+from bench.planner import specplan_models as models
+from bench.planner import mpc_utils
 
 class TinyWorldModel:
     """Deterministic linear terminal features, with actual rollout batch counts."""
@@ -79,8 +79,8 @@ def cpu_check(method):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', type=Path, default=REPO / 'docs/generated/planning_work.json',
-                        help='JSON output path (default: docs/generated/planning_work.json)')
+    parser.add_argument('--out', type=Path, default=REPO / 'docs/audit/planning_work.json',
+                        help='JSON output path (default: docs/audit/planning_work.json)')
     options = parser.parse_args()
     torch.set_num_threads(1)
     torch.manual_seed(41)

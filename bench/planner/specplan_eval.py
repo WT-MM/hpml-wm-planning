@@ -16,8 +16,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, str(Path(__file__).parent))
-import specplan_models as smod
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.planner import specplan_models as smod
 
 
 def make_unmasked_reuse(pb, wm, compile_fn=False):
@@ -41,8 +41,8 @@ def load_ckpt(path, device):
 
 
 def load_wm_and_tasks(args, device):
-    import planbench as pb
-    import mpc_utils as mu_util
+    from bench.systems import planbench as pb
+    from bench.planner import mpc_utils as mu_util
 
     sys.path.insert(0, str(pb.DINO_WM))
     sys.path.insert(0, str(Path(torch.hub.get_dir()) / "facebookresearch_dinov2_main"))
@@ -252,8 +252,8 @@ def plan_one_step(S, var, obs_0_t, zg, ug, parsed, models, args, device, noise_s
 
 
 def main():
-    import planbench as pb
-    import mpc_utils as mu_util
+    from bench.systems import planbench as pb
+    from bench.planner import mpc_utils as mu_util
     from einops import rearrange
 
     ap = argparse.ArgumentParser()

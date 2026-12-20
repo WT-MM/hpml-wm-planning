@@ -19,8 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).parent))
-import probe_math as pm
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
+from bench.probes import probe_math as pm
 
 
 def _lazy_torch():
@@ -469,7 +469,7 @@ def print_summary(R):
 
 
 def main():
-    import planbench as pb
+    from bench.systems import planbench as pb
     torch, _ = _lazy_torch()
 
     ap = argparse.ArgumentParser()

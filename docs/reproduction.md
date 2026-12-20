@@ -13,13 +13,13 @@ Use Python 3.12 and `requirements-local.txt`.
 ```bash
 python -m pip install -r requirements-local.txt
 python -m unittest discover -s tests -v
-python bench/summarize_final.py --output-dir docs/final_tables --bootstrap
-python bench/final_results.py --out-dir docs/generated --plot
-python tools/analyze_planning_work.py
+python bench/report/summarize_final.py --output-dir docs/tables --bootstrap
+python bench/report/final_results.py --out-dir docs/audit --plot
+python bench/report/analyze_planning_work.py
 ```
 
 The tests cover the numerical helpers, the result aggregation and the dashboard
-importer. `summarize_final.py` rebuilds the tables in `docs/final_tables/` from
+importer. `summarize_final.py` rebuilds the tables in `docs/tables/` from
 the raw files in `results/`. `final_results.py` recomputes every summary value
 of the closed-loop evaluation from its per-episode arrays and fails if one
 disagrees. `analyze_planning_work.py` counts full-model evaluations per plan.
@@ -89,16 +89,16 @@ took about 27 minutes on one RTX 5090.
 
 ```bash
 cd "$HPML_W/dino_wm"
-python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v1" \
+python "$HPML_REPO/bench/planner/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v1" \
   --n-episodes 160 --shard-size 32 --seed 7 --goal-H 5
-python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2a" \
+python "$HPML_REPO/bench/planner/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2a" \
   --n-episodes 160 --shard-size 32 --seed 17 --goal-H 5
-python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2b" \
+python "$HPML_REPO/bench/planner/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2b" \
   --n-episodes 160 --shard-size 32 --seed 27 --goal-H 10
 DATA="$HPML_W/runs/cem_data_v1,$HPML_W/runs/cem_data_v2a,$HPML_W/runs/cem_data_v2b"
-python "$HPML_REPO/bench/train_refg.py" --kind refg --data "$DATA" \
+python "$HPML_REPO/bench/planner/train_refg.py" --kind refg --data "$DATA" \
   --out "$HPML_W/runs/train_refg_v2_mse" --epochs 50 --batch-size 16
-python "$HPML_REPO/bench/train_refg.py" --kind norefg --data "$DATA" \
+python "$HPML_REPO/bench/planner/train_refg.py" --kind norefg --data "$DATA" \
   --out "$HPML_W/runs/train_norefg_v2_mse" --epochs 50 --batch-size 16
 ```
 
@@ -109,7 +109,7 @@ frameskip 5, keeping the top 30. These are the settings in DINO-WM's
 `conf/plan_pusht.yaml`. The plan runs open loop in the simulator and is scored
 with DINO-WM's success test. Simulator time is not part of the latency.
 
-`bench/planbench.py` applies each variant by patching DINO-WM at run time, so
+`bench/systems/planbench.py` applies each variant by patching DINO-WM at run time, so
 the DINO-WM source stays unchanged and every variant plans the same tasks with
 the same candidate noise.
 
@@ -133,16 +133,16 @@ measured 14.28 s and 14.29 s.
 ```bash
 OUT="$(mktemp -d "$HPML_W/reproduction.XXXXXX")"
 cd "$HPML_W/dino_wm"
-python "$HPML_REPO/bench/planbench.py" --out "$OUT/mid2_seed99" \
+python "$HPML_REPO/bench/systems/planbench.py" --out "$OUT/mid2_seed99" \
   --n-tasks 16 --phase-tasks 1 --profile \
   --variants official,cache_sdpa_fp16,fp16_reuse,cache_sdpa_tf32,cache_sdpa,cache \
   --scaling --scaling-variants official,cache_sdpa,cache_sdpa_tf32,cache_sdpa_fp16,fp16_reuse
-python "$HPML_REPO/bench/planbench.py" --out "$OUT/mid2c_seed99" \
+python "$HPML_REPO/bench/systems/planbench.py" --out "$OUT/mid2c_seed99" \
   --n-tasks 16 --phase-tasks 1 --profile \
   --variants cache_sdpa_fp16,fp16_compile,fp16_reuse_compile
-python "$HPML_REPO/bench/merge_runs.py" "$OUT/mid2_seed99/results.json" \
+python "$HPML_REPO/bench/systems/merge_runs.py" "$OUT/mid2_seed99/results.json" \
   "$OUT/mid2c_seed99/results.json" "$OUT/mid2_all/results.json"
-python "$HPML_REPO/bench/summarize.py" "$OUT/mid2_all/results.json"
+python "$HPML_REPO/bench/systems/summarize.py" "$OUT/mid2_all/results.json"
 ```
 
 `--profile` saves a PyTorch Profiler table per variant as `profile_<variant>.txt`.
@@ -151,19 +151,19 @@ The unmasked-attention and two-GPU runs (`results/sys_unmasked_seed99/`,
 `results/sys_2gpu_eager/`, `results/sys_2gpu_compile/`):
 
 ```bash
-python "$HPML_REPO/bench/planbench.py" --out "$OUT/sys_unmasked_seed99" \
+python "$HPML_REPO/bench/systems/planbench.py" --out "$OUT/sys_unmasked_seed99" \
   --variants fp16_reuse,fp16_unmasked_reuse,fp16_unmasked_reuse_compile \
   --n-tasks 16 --phase-tasks 2 --seed 99
-python "$HPML_REPO/bench/multigpu_bench.py" --out "$OUT/sys_2gpu_eager" \
+python "$HPML_REPO/bench/systems/multigpu_bench.py" --out "$OUT/sys_2gpu_eager" \
   --variant fp16_unmasked_reuse --devices cuda:0,cuda:1
-python "$HPML_REPO/bench/multigpu_bench.py" --out "$OUT/sys_2gpu_compile" \
+python "$HPML_REPO/bench/systems/multigpu_bench.py" --out "$OUT/sys_2gpu_compile" \
   --variant fp16_unmasked_reuse_compile --devices cuda:0,cuda:1
 ```
 
 The low-rank probe (`results/probe0_seed99/`) runs with its defaults:
 
 ```bash
-python "$HPML_REPO/bench/probe_phase0.py" --out "$OUT/probe0_seed99"
+python "$HPML_REPO/bench/probes/probe_phase0.py" --out "$OUT/probe0_seed99"
 ```
 
 ## Closed-loop evaluation
@@ -173,7 +173,7 @@ seeds and 200 episodes per seed.
 
 ```bash
 cd "$HPML_W/dino_wm"
-python "$HPML_REPO/bench/specplan_eval.py" \
+python "$HPML_REPO/bench/planner/specplan_eval.py" \
   --out "$HPML_W/runs/final_reproduction" \
   --methods 'full,few150,online:k1000:m60,norefg:m60,refg:m60,hybrid:k1000:m90-45' \
   --refg-ckpt "$HPML_W/runs/train_refg_v2_mse/best.pt" \
@@ -204,7 +204,7 @@ Three details of this protocol are easy to miss:
 ## Figures
 
 ```bash
-python bench/plot_specplan.py \
+python bench/report/plot_specplan.py \
   --probe-json results/probe0_seed99/probe_phase0.json \
   --eval-v1 results/spec_h5_all32_clean/specplan_eval.json \
   --eval-v2 results/spec_h5_v2_32/specplan_eval.json \

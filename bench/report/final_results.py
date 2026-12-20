@@ -8,13 +8,15 @@ import argparse
 import csv
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 
-from mpc_utils import aggregate_mpc_results
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from bench.planner.mpc_utils import aggregate_mpc_results
 
-ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = ROOT / "results/mpc_final_3x200/specplan_eval.json"
 LABELS = {
     "full": "Full (300)", "few150": "Full (150)",
