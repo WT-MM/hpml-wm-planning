@@ -4,9 +4,8 @@ These folders hold the output of the GPU runs exactly as the benchmark scripts
 wrote them. Each folder keeps the name of the run that produced it, because the
 dashboard run names and the tests use those names.
 
-All runs used PushT, the released DINO-WM planner settings (30 CEM iterations,
-300 candidates, 30 elites, horizon 5) and an RTX 5090. The seed is 99 unless
-noted. `env_freeze.txt` is the `pip freeze` of the environment.
+All runs used PushT, CEM with 30 iterations at horizon 5, and RTX 5090s. The
+seed is 99 unless noted. `env_freeze.txt` is the `pip freeze` of the environment.
 
 ## Systems optimizations
 
@@ -60,4 +59,6 @@ after that.
 `figures/` holds the plots that `bench/plot_specplan.py` draws from these files.
 
 The summary tables built from these folders are in
-[`docs/final_tables/`](../docs/final_tables/summary.md).
+[`docs/final_tables/summary.md`](../docs/final_tables/summary.md). The audit of
+the closed-loop file and the count of full-model evaluations per plan are in
+`docs/generated/`.

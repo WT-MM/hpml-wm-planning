@@ -36,19 +36,22 @@ The report and presentation PDFs are the files uploaded to CourseWorks.
 
 ## 1. Problem Statement
 
-We investigate how to reduce planning latency in DINO-WM while maintaining task
-success on the PushT manipulation benchmark. At inference time, the cross-entropy
-method (CEM) in the baseline planner evaluates 300 candidate action sequences in
-each of 30 iterations, requiring 9,000 full-model rollouts per plan. These repeated
-predictions limit how often the agent can replan. We aim to speed up each rollout
-and use a lightweight model to screen candidates before full-model evaluation.
+DINO-WM is a visual world model that plans by simulating candidate action
+sequences. We reduce its planning latency on PushT, a 2D block-pushing task,
+while trying to keep task success. To choose one plan, the released planner
+runs the cross-entropy method (CEM) for 30 iterations of 300 candidates. That
+is 9,000 full-model rollouts and takes 71 s on an RTX 5090, which limits how
+often an agent can replan. We first make each rollout faster, and then use a
+small draft model to screen candidates so that the full model evaluates far
+fewer of them.
 
 ## 2. Model and Setup
 
 - **Model:** the released DINO-WM PushT checkpoint (`model_latest.pth`). It has a
   DINOv2 ViT-S/14 encoder and a ViT predictor with 6 layers and 16 heads, over a
-  context of 3 frames of 196 tokens each. The draft model we train predicts
-  low-rank residuals around one full-model reference rollout.
+  context of 3 frames of 196 tokens each. The small draft model we train
+  predicts how each candidate's rollout differs from one reference rollout of
+  the full model, as a low-rank correction.
 - **Framework:** Python 3.12.15, PyTorch 2.15.0+cu132 and CUDA 13.2. The full
   package list is in [`results/env_freeze.txt`](results/env_freeze.txt).
 - **Dataset:** PushT (`pusht_noise.zip`) from the [DINO-WM OSF page](https://osf.io/bmw48/).
@@ -80,25 +83,37 @@ mean time per plan against `official` and exclude one-time compilation.
 | Hypothesis | Optimization | Predicted effect | Measured effect |
 | --- | --- | --- | --- |
 | All candidates share the starting observation. | Cache its embeddings once per plan. | A small saving from skipping repeated encoding. | 68.26 s (1.05×) |
-| Materializing attention scores costs GPU memory. | Use fused scaled dot-product attention. | Less memory traffic and a lower peak. | 39.99 s (1.78×), 5.1 GiB peak |
+| Storing the full attention matrix costs time and GPU memory. | Use fused scaled dot-product attention. | Less memory traffic and lower peak memory. | 39.99 s (1.78×), 5.1 GiB peak |
 | Matrix multiplications dominate GPU time. | Run in TF32 or FP16. | Faster matrix multiplications on Tensor Cores. | TF32 27.72 s (2.57×), FP16 14.27 s (5.00×) |
 | Earlier frames do not change as the context grows. | Reuse their attention keys and values. | Compute only the new tokens. | 10.09 s (7.07×), 9.2 GiB peak |
-| Input shapes are fixed. | Compile the predictor with `torch.compile`. | Lower steady-state rollout time. | **9.31 s (7.66×)**, 16/16 solved |
+| Input shapes are fixed. | Compile the predictor with `torch.compile`. | Faster rollouts after the one-time compile. | **9.31 s (7.66×)**, 16/16 solved |
 
-**Draft planning.** Faster rollouts still leave 9,000 of them per plan. The
-hybrid planner runs the full model on one reference rollout, scores 1,000
-candidates with a small draft model conditioned on that reference, corrects
-the draft online from the candidates the full model has already verified, and
-sends only a shortlist back to the full model. It uses 1,830 full-model
-rollouts per plan. Our midpoint goal was a 1.5× speedup over the optimized full
-planner at unchanged task success. The hybrid planner is 4.80× faster, but
-success drops from 48.8% to 44.3%, so it meets the speed goal and misses the
-success goal.
+Two further changes were measured in separate runs, so their times compare
+only within each run. Replacing the masked attention over the context with one
+unmasked call per frame, plus compilation, is 1.50× faster than FP16 with
+reuse. Splitting the candidates across two GPUs is another 1.98× with
+compilation and 2.40× without. All of these tables are in
+[`docs/final_tables/summary.md`](docs/final_tables/summary.md).
+
+**Draft planning.** Faster rollouts still leave 9,000 of them per plan. In each
+CEM iteration, the hybrid planner runs the full model on one reference action
+sequence. A small draft model then scores 1,000 candidates relative to that
+reference, and the full model verifies only the best 90 of them, or 45 after
+the tenth iteration. During planning, a ridge regression fitted to the
+candidates already verified corrects the draft. This comes to 1,830 full-model
+rollouts per plan (30 + 10 × 90 + 20 × 45).
+
+Our target was a 1.5× speedup over the full planner with every systems
+optimization applied, at unchanged task success. In the closed-loop evaluation
+of Section 4 the hybrid planner is 4.80× faster, but success drops from 48.8%
+to 44.3%. It meets the speed target and misses the success target.
 
 ## 4. Results Summary
 
-Closed-loop control on 600 paired episodes. The baseline is the optimized full
-planner and the optimized method is the hybrid planner.
+Closed-loop control on 600 episodes, the same episodes for every method. The
+baseline is the full planner with the systems optimizations of Section 3
+(compiled FP16, key-value reuse and unmasked attention). The optimized method
+is the hybrid planner.
 
 | Metric | Baseline | Optimized | Change |
 | --- | ---: | ---: | --- |
@@ -118,12 +133,29 @@ All six methods from the same evaluation:
 | Reference draft | 2.72 | 4.72× | 42.7% |
 | Hybrid | 2.67 | 4.80× | 44.3% |
 
-**Measurement method.** Seeds 99, 100 and 101 with 200 tasks per seed, the same
-tasks for every method. One warm-up episode per seed and method is discarded.
-Timers synchronize the GPU around each planning call. Episode time is the sum of
-up to two planning calls and leaves out the simulator, model loading and goal
-encoding. Speedup is the ratio of pooled mean episode times, and the interval is
-a paired bootstrap with 5,000 resamples. Memory is peak PyTorch allocation.
+- **Full planner:** CEM with 300 candidates, all scored by the full model.
+- **Fewer candidates:** the same with 150 candidates and 15 elites.
+- **Online ridge:** no trained draft. A ridge regression fitted during planning
+  scores 1,000 candidates and the full model verifies 60 of them.
+- **No-reference draft:** a trained draft that sees no reference rollout. The
+  full model verifies 60 candidates.
+- **Reference draft:** a trained draft conditioned on the reference rollout.
+  The full model verifies 60 candidates.
+- **Hybrid:** the reference draft with the online ridge correction, as
+  described in Section 3.
+
+**Measurement method.** Seeds 99, 100 and 101 with 200 tasks per seed, sampled
+with replacement, the same tasks for every method. One warm-up episode per seed
+and method is discarded. Timers synchronize the GPU around each planning call.
+Episode time is the sum of up to two planning calls and leaves out the
+simulator, model loading and goal encoding. An episode stops after the first
+call if the task is already solved, which is why the means are below the
+medians. Speedup is the baseline's mean episode time over all 600 episodes
+divided by the method's, and the 95% interval is a paired bootstrap with 5,000
+resamples. Memory is peak PyTorch allocation.
+
+Success rates here do not compare with Section 3: the goal is 10 steps away
+instead of 5, and the tasks come from a larger pool of episodes.
 
 The raw file is [`results/mpc_final_3x200/specplan_eval.json`](results/mpc_final_3x200/specplan_eval.json),
 and [`docs/final_tables/summary.md`](docs/final_tables/summary.md) has the full
@@ -221,13 +253,15 @@ full planner and 1,830 for the hybrid planner, which is 79.7% fewer.
 The systems benchmark command passes `--profile --phase-tasks 1` to
 `bench/planbench.py`, which saves a PyTorch Profiler table per variant as
 `profile_<variant>.txt`. The saved tables are in
-[`results/mid2_seed99/`](results/mid2_seed99/), and the phase split is in
+[`results/mid2_seed99/`](results/mid2_seed99/) and
+[`results/mid2c_seed99/`](results/mid2c_seed99/), and the phase split is in
 [`results/mid2_all/summary.md`](results/mid2_all/summary.md).
 
 ### 6.6 Quickstart: Headline Result
 
-This rebuilds the result tables from the saved measurements. It needs Python
-3.9 or later and nothing else.
+This rebuilds the result tables from the saved measurements. The script uses
+only the standard library, so any Python from 3.9 works; `-S` skips
+site-packages to show that.
 
 ```bash
 python3 -S bench/summarize_final.py --output-dir /tmp/hpml-tables
@@ -260,10 +294,10 @@ python3 -S bench/import_wandb.py --dry-run --results \
 
 **Candidate agreement.** `bench/planbench.py` runs the released planner and
 each optimized variant on the same 300 candidates for one task and compares
-them. In the [saved check](results/mid2_all/results.json), every variant keeps
-all 30 of the baseline's elite candidates and picks the same best one. With
-compiled FP16 and key-value reuse, the largest difference in objective value is
-0.00394, against a spread of 1.37 across the candidates.
+them. In the [saved check](results/mid2_all/results.json), every variant picks
+the same top 30 candidates as the baseline and the same best one. With compiled
+FP16 and key-value reuse, the candidates' costs differ from the baseline's by
+at most 0.00394, where the costs themselves range over 1.37.
 
 **Observations.**
 
@@ -271,9 +305,10 @@ compiled FP16 and key-value reuse, the largest difference in objective value is
   baseline's time.
 - **Key-value reuse** trades memory for time. FP16 planning time falls from
   14.27 s to 10.09 s per plan, and peak allocation rises from 3.7 to 9.2 GiB.
-- **Agreement on one batch does not carry over a whole plan.** The released
-  planner and the compiled FP16 reuse variant both solve all 16 open-loop
-  tasks, but the mean final distance to the goal rises from 25.54 to 29.13.
+- **Agreeing on one batch of candidates does not guarantee the same plan after
+  30 iterations.** The released planner and the compiled FP16 reuse variant
+  both solve all 16 open-loop tasks, but the mean final state distance to the
+  goal rises from 25.54 to 29.13.
 - **The draft costs some success.** Over 600 episodes the hybrid planner solves
   17 that the full planner misses and misses 44 that the full planner solves.
   The full model can only verify candidates that survive the draft's screening.

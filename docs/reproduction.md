@@ -1,8 +1,8 @@
 # Reproduction
 
-There are two levels. The saved results can be checked on any laptop in a few
-seconds. Rerunning the experiments needs a Linux machine with an NVIDIA GPU, the
-DINO-WM checkout and its released checkpoint and data.
+You can check the saved results on a laptop in a few seconds. Rerunning the
+experiments needs a Linux machine with an NVIDIA GPU, the DINO-WM checkout and
+its released checkpoint and data.
 
 Commands run from the repository root unless a block changes directory.
 
@@ -23,7 +23,8 @@ importer. `summarize_final.py` rebuilds the tables in `docs/final_tables/` from
 the raw files in `results/`. `final_results.py` recomputes every summary value
 of the closed-loop evaluation from its per-episode arrays and fails if one
 disagrees. `analyze_planning_work.py` counts full-model evaluations per plan.
-None of these commands runs the world model.
+None of these commands runs the world model. The last three rewrite tracked
+files in `docs/` in place, and `git diff` should show no change afterwards.
 
 ## Set up a GPU machine
 
@@ -46,8 +47,15 @@ export HPML_REPO=/absolute/path/to/hpml-wm-planning
 export HPML_W=/absolute/path/to/workspace
 export DATASET_DIR="$HPML_W/data"
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
-export SDL_VIDEODRIVER=dummy
+export SDL_VIDEODRIVER=dummy   # the simulator renders without a display
+
+git clone https://github.com/gaoyuezhou/dino_wm "$HPML_W/dino_wm"
+git -C "$HPML_W/dino_wm" checkout 0a9492fa12044b852ae9e001cc74604b79c8bb0c
+python -c "import torch; torch.hub.load('facebookresearch/dinov2', 'dinov2_vits14')"
 ```
+
+The last line downloads DINOv2 into the PyTorch Hub cache, which loading the
+released checkpoint needs.
 
 | Location under `$HPML_W` | What goes there |
 | --- | --- |
@@ -57,17 +65,42 @@ export SDL_VIDEODRIVER=dummy
 | `runs/train_refg_v2_mse/best.pt` | Reference draft checkpoint (see below) |
 | `runs/train_norefg_v2_mse/best.pt` | No-reference draft checkpoint (see below) |
 
-Loading the released checkpoint also needs the
-[DINOv2](https://github.com/facebookresearch/dinov2) source in the PyTorch Hub
-cache, under `facebookresearch_dinov2_main/`. The loader unpickles the
-checkpoint, so only use checkpoints you trust.
+The loader unpickles the checkpoint, so only use checkpoints you trust.
 
 ### Draft checkpoints
 
 The two draft checkpoints behind the saved results were not kept. We retrained
-both on December 17 with `bench/train_refg.py` and stored them on the dashboard as the artifacts `refg-v2-retrain` and
-`norefg-v2-retrain`. A run with the retrained weights is a new measurement and
-will not match the saved numbers exactly.
+both on December 17, 2026 and stored them on the dashboard as the model
+artifacts `refg-v2-retrain` and `norefg-v2-retrain`. A run with the retrained
+weights is a new measurement and will not match the saved numbers exactly.
+
+To download them:
+
+```bash
+wandb artifact get wesley-maa-columbia-university/hpml-wm-planning/refg-v2-retrain:latest \
+  --root "$HPML_W/runs/train_refg_v2_mse"
+wandb artifact get wesley-maa-columbia-university/hpml-wm-planning/norefg-v2-retrain:latest \
+  --root "$HPML_W/runs/train_norefg_v2_mse"
+```
+
+To train them instead, collect three sets of CEM rollouts and fit both drafts.
+These are the settings recorded with the retrained checkpoints. Each collection
+took about 27 minutes on one RTX 5090.
+
+```bash
+cd "$HPML_W/dino_wm"
+python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v1" \
+  --n-episodes 160 --shard-size 32 --seed 7 --goal-H 5
+python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2a" \
+  --n-episodes 160 --shard-size 32 --seed 17 --goal-H 5
+python "$HPML_REPO/bench/collect_cem_data.py" --out "$HPML_W/runs/cem_data_v2b" \
+  --n-episodes 160 --shard-size 32 --seed 27 --goal-H 10
+DATA="$HPML_W/runs/cem_data_v1,$HPML_W/runs/cem_data_v2a,$HPML_W/runs/cem_data_v2b"
+python "$HPML_REPO/bench/train_refg.py" --kind refg --data "$DATA" \
+  --out "$HPML_W/runs/train_refg_v2_mse" --epochs 50 --batch-size 16
+python "$HPML_REPO/bench/train_refg.py" --kind norefg --data "$DATA" \
+  --out "$HPML_W/runs/train_norefg_v2_mse" --epochs 50 --batch-size 16
+```
 
 ## Systems benchmark
 
@@ -87,12 +120,15 @@ the same candidate noise.
 | `cache_sdpa` | `cache`, with attention through `F.scaled_dot_product_attention` |
 | `cache_sdpa_tf32` | `cache_sdpa`, with TF32 matrix multiplication |
 | `cache_sdpa_fp16` | `cache_sdpa`, with FP16 autocast in the rollout |
+| `fp16_compile` | `cache_sdpa_fp16`, with `torch.compile` |
 | `fp16_reuse` | `cache_sdpa_fp16`, reusing the keys and values of earlier frames |
 | `fp16_unmasked_reuse` | `fp16_reuse`, with one unmasked attention call per frame |
-| `*_compile` | The variant with `torch.compile` |
+| `fp16_reuse_compile`, `fp16_unmasked_reuse_compile` | The variant with `torch.compile` |
 
 The command below repeats the two processes behind `results/mid2_all/` and
-writes to a new directory.
+writes to a new directory. The compiled variants ran in a second process.
+`cache_sdpa_fp16` runs in both as a check that the two are comparable; it
+measured 14.28 s and 14.29 s.
 
 ```bash
 OUT="$(mktemp -d "$HPML_W/reproduction.XXXXXX")"
@@ -110,6 +146,25 @@ python "$HPML_REPO/bench/summarize.py" "$OUT/mid2_all/results.json"
 ```
 
 `--profile` saves a PyTorch Profiler table per variant as `profile_<variant>.txt`.
+
+The unmasked-attention and two-GPU runs (`results/sys_unmasked_seed99/`,
+`results/sys_2gpu_eager/`, `results/sys_2gpu_compile/`):
+
+```bash
+python "$HPML_REPO/bench/planbench.py" --out "$OUT/sys_unmasked_seed99" \
+  --variants fp16_reuse,fp16_unmasked_reuse,fp16_unmasked_reuse_compile \
+  --n-tasks 16 --phase-tasks 2 --seed 99
+python "$HPML_REPO/bench/multigpu_bench.py" --out "$OUT/sys_2gpu_eager" \
+  --variant fp16_unmasked_reuse --devices cuda:0,cuda:1
+python "$HPML_REPO/bench/multigpu_bench.py" --out "$OUT/sys_2gpu_compile" \
+  --variant fp16_unmasked_reuse_compile --devices cuda:0,cuda:1
+```
+
+The low-rank probe (`results/probe0_seed99/`) runs with its defaults:
+
+```bash
+python "$HPML_REPO/bench/probe_phase0.py" --out "$OUT/probe0_seed99"
+```
 
 ## Closed-loop evaluation
 
@@ -133,15 +188,17 @@ python "$HPML_REPO/bench/specplan_eval.py" \
 ```
 
 For a quick functional check, use `--seeds 99 --n-tasks 2` and a different
-output folder.
+output folder. The single-plan comparison in `results/spec_v2_compiled32/` is
+the same command with `--seeds 99 --n-tasks 32 --goal-H 5 --mpc-steps 1`, no
+`--early-stop`, and `hybrid:k1000:m60` added to `--methods`.
 
 Three details of this protocol are easy to miss:
 
 - Tasks are sampled with replacement from the validation episodes and the last
   500 training episodes, which the draft never trained on. The 600 episodes are
   therefore not 600 distinct source episodes.
-- `--warm-start` is on, but each planning call executes all five planned
-  actions, so nothing is left to warm-start the next call from.
+- `--warm-start` is on but has no effect, because each planning call executes
+  all five planned actions.
 - The saved run did not pass `--eval-mode`. Leave it off to match.
 
 ## Figures
@@ -155,4 +212,5 @@ python bench/plot_specplan.py \
   --out-dir artifacts/figures
 ```
 
-This redraws the plots in `results/figures/`.
+This writes fresh copies of the plots in `results/figures/` to
+`artifacts/figures/`, which git ignores.
