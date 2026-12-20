@@ -521,6 +521,8 @@ def main():
     ap.add_argument("--device", default="cuda:0", help="cpu = functional dry run only (fp16 variant needs cuda)")
     ap.add_argument("--eval-mode", action="store_true", help="call wm.eval() (the official plan.py does not)")
     args = ap.parse_args()
+    if args.phase_tasks < 1 or args.n_plot < 1:  # 0 fails after the timed plans: phase averages divide by it, the evaluator plots an empty batch
+        ap.error("--phase-tasks and --n-plot must be at least 1")
     out = Path(args.out).resolve(); out.mkdir(parents=True, exist_ok=True)
     device = torch.device(args.device)
     S = load(args, device)
